@@ -40,6 +40,8 @@ const IconLinkedIn = () => (
   </svg>
 );
 
+
+
 const socialLinks = [
   { href: "https://www.instagram.com/tecnothings_ec/?hl=es", label: "Instagram", Icon: IconInstagram },
   { href: "https://www.facebook.com/TecnothingsEc/", label: "Facebook", Icon: IconFacebook },
@@ -54,6 +56,17 @@ const Footer: React.FC = () => {
 
   const showWhatsAppFloating =
     pathname && !pathname.startsWith("/home") && !pathname.startsWith("/admin");
+
+
+  // El tracking nunca debe bloquear la navegación del enlace
+  const track = () => {
+    try {
+      Promise.resolve(trackLinkClick()).catch(console.error);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
 
   // Si el usuario está logueado, no mostrar el footer
   if (isLogged) return null;
@@ -210,14 +223,16 @@ const Footer: React.FC = () => {
               <div className={styles.ftBadgeDot} />
               Hecho en Ecuador
             </div>
-            <a
-              href="https://www.instagram.com/hector.cobena/"
-              target="_blank"
-              rel="noreferrer"
-              className={styles.ftDevLink}
-              onClick={() => trackLinkClick().catch(console.error)}
-            >
-              Desarrollado por Héctor Cobeña
+                <a
+                  itemProp="url"
+                  href="https://nexel-ec.vercel.app/proyectos/pagina-web-tecnothings"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.devLink}
+                  title="Caso de éxito: Tienda virtual Tecno Things desarrollada por Nexel"
+                  onClick={track}
+                >
+              Desarrollado por Nexel
             </a>
           </div>
         </div>
