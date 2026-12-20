@@ -170,7 +170,7 @@ export default function FeaturedProductsSection({
             </button>
           )}
 
-          {/* Grid de productos - Full width en móvil con min-height reservado para evitar CLS */}
+          {/* Grid de productos - Full width en móvil */}
           <div
             className={
               isSingleVisible
@@ -178,8 +178,6 @@ export default function FeaturedProductsSection({
                 : `grid w-full ${itemsPerView === 1 ? "place-items-center gap-2 md:gap-0" : "place-items-center gap-2 md:gap-6"} ${gridCols} md:auto-rows-[360px]`
             }
             style={{
-              // Pre-reservar altura según breakpoint para evitar CLS
-              minHeight: "320px",
               minWidth: 0,
               animation: isAnimating
                 ? `slideIn${animDir === "right" ? "Right" : "Left"} 0.28s ease`

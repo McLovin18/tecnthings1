@@ -147,16 +147,12 @@ function ProductoCard({
 
           /* sm+: ancho completo, altura optimizada para móvil */
           sm:w-full sm:h-48
-
-          /* md+: altura fija para evitar CLS */
-          md:h-52 lg:h-56
         "
       >
         <Image
           src={producto.imagenes?.[0] || "/logo_tecno.png"}
           alt={producto.nombre || "Producto"}
           fill
-          priority={priority}
           sizes="(max-width: 640px) 110px, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
           className="
             object-contain
@@ -164,7 +160,6 @@ function ProductoCard({
             group-hover:scale-105
             transition-transform duration-500
           "
-          priority={priority}
           loading={priority ? "eager" : "lazy"}
         />
         {/* Badge descuento */}

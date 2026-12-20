@@ -16,7 +16,12 @@ export async function getLandingSectionsServer(): Promise<any[]> {
 
     let sections: any[] = [];
     try {
-      const sectionsSnap = await landingRef.collection("sectionsPublished").get();
+      // Limitar a 20 secciones y seleccionar solo campos necesarios
+      const sectionsSnap = await landingRef
+        .collection("sectionsPublished")
+        .limit(20)
+        .select("id", "type", "props", "styles", "order", "hidden")
+        .get();
       if (!sectionsSnap.empty) {
         sections = sectionsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
       }
@@ -41,9 +46,12 @@ export async function getLandingSectionsServer(): Promise<any[]> {
  */
 export async function getProductosDestacadosServer(): Promise<any[]> {
   try {
+    // Limitar a 12 productos y seleccionar solo campos necesarios para cards
     const snapshot = await db
       .collection("productos")
       .where("destacado", "==", true)
+      .limit(12)
+      .select("id", "nombre", "imagenes", "precio", "precioOferta", "stock", "destacado", "categoria", "subcategoria", "subsubcategoria")
       .get();
 
     let productos = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
