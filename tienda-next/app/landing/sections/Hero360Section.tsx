@@ -28,30 +28,18 @@ export default function Hero360Section({
   secondaryButtonText = "ASESORAMIENTO",
   primaryButtonLink = "/computadoras-gamer-ensambles",
   secondaryButtonLink = "https://wa.me/593962873167?text=Hola%20quiero%20asesoramiento%20para%20mi%20PC",
-  backgroundImage = "/banner_img.jpeg",
+  backgroundImage = "/banner_img.webp",
   images = [
-    "/img_1.png",
-    "/img_2.png",
-    "/img_3.png",
-    "/img_4.png",
+    "/img_1.webp",
+    "/img_2.webp",
+    "/img_3.webp",
+    "/img_4.webp",
   ],
   autoPlay = true,
   interval = 2000,
   onPrimaryButtonClick,
 }: Hero360SectionProps) {
   const [isDark, setIsDark] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [bgImage, setBgImage] = useState("/banner_img.jpeg");
-
-  useEffect(() => {
-    // Detectar si es dispositivo móvil
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
 
   useEffect(() => {
     // Detectar si está en dark mode
@@ -89,7 +77,7 @@ export default function Hero360Section({
     <section
       className="w-full relative overflow-hidden m-0 hero-360-section"
       style={{
-        minHeight: isMobile ? "700px" : "800px",
+        minHeight: "800px",
         position: "relative",
       }}
     >

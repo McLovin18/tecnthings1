@@ -147,6 +147,9 @@ function ProductoCard({
 
           /* sm+: ancho completo, altura optimizada para móvil */
           sm:w-full sm:h-48
+
+          /* md+: altura fija para evitar CLS */
+          md:h-52 lg:h-56
         "
       >
         <Image

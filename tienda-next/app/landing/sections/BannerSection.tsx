@@ -33,8 +33,8 @@ export default function BannerSection({
 }: BannerSectionProps) {
   const bg = styles?.backgroundColor;
   const color = styles?.textColor;
-  const paddingTop = styles?.paddingTop || (typeof window !== "undefined" && window.innerWidth < 768 ? "1rem" : "2rem");
-  const paddingBottom = styles?.paddingBottom || (typeof window !== "undefined" && window.innerWidth < 768 ? "1rem" : "2rem");
+  const paddingTop = styles?.paddingTop || "1rem";
+  const paddingBottom = styles?.paddingBottom || "1rem";
   const borderRadius = styles?.borderRadius || "1rem";
 
   const finalBackgroundImage = backgroundImage || image || null;
@@ -42,13 +42,13 @@ export default function BannerSection({
   // ── Helper para obtener posicionamiento según device ────────────────────
   const getPositioningStyle = (fieldName: string, isDesktop: boolean): React.CSSProperties => {
     if (!fieldPositions?.[fieldName]) return {};
-    
-    const position = isDesktop 
-      ? fieldPositions[fieldName].desktop 
+
+    const position = isDesktop
+      ? fieldPositions[fieldName].desktop
       : fieldPositions[fieldName].mobile;
-    
+
     if (!position) return {};
-    
+
     return {
       ...(position.left !== undefined && { left: `${position.left}px` }),
       ...(position.top !== undefined && { top: `${position.top}px` }),
@@ -57,15 +57,6 @@ export default function BannerSection({
       ...(position.zIndex !== undefined && { zIndex: position.zIndex }),
     };
   };
-
-  // ── Hook personalizado para detectar device (mobile/desktop) ──────────────
-  const [isDesktop, setIsDesktop] = React.useState(true);
-  React.useEffect(() => {
-    const checkDesktop = () => setIsDesktop(window.innerWidth >= 768); // md breakpoint
-    checkDesktop();
-    window.addEventListener("resize", checkDesktop);
-    return () => window.removeEventListener("resize", checkDesktop);
-  }, []);
 
   return (
     <section
@@ -78,8 +69,8 @@ export default function BannerSection({
       className="py-20 overflow-hidden m-0"
     >
       <div
-        className="overflow-hidden bg-slate-900/40 flex flex-col justify-center items-center"
-        style={{ borderRadius }}
+        className="overflow-hidden bg-slate-900/40 flex flex-col justify-center items-center relative"
+        style={{ borderRadius, minHeight: "240px" }}
       >
         {finalBackgroundImage && (
           <div className="w-full aspect-[7/3] min-h-[220px] relative">
@@ -99,8 +90,7 @@ export default function BannerSection({
               className="font-bold mb-1 drop-shadow-lg"
               style={{
                 ...(fieldStyles?.title || {}),
-                ...(typeof window !== 'undefined' && window.innerWidth < 640 ? (fieldStyles?.titleMobile || {}) : {}),
-                ...getPositioningStyle("title", isDesktop),
+                ...getPositioningStyle("title", true),
                 ...(fieldPositions?.title ? { position: "absolute" } : {}),
               }}
             >
@@ -112,8 +102,7 @@ export default function BannerSection({
               className="opacity-90 drop-shadow"
               style={{
                 ...(fieldStyles?.subtitle || {}),
-                ...(typeof window !== 'undefined' && window.innerWidth < 640 ? (fieldStyles?.subtitleMobile || {}) : {}),
-                ...getPositioningStyle("subtitle", isDesktop),
+                ...getPositioningStyle("subtitle", true),
                 ...(fieldPositions?.subtitle ? { position: "absolute" } : {}),
               }}
             >
@@ -125,8 +114,7 @@ export default function BannerSection({
               className="opacity-90 drop-shadow"
               style={{
                 ...(fieldStyles?.subtitle2 || {}),
-                ...(typeof window !== 'undefined' && window.innerWidth < 640 ? (fieldStyles?.subtitle2Mobile || {}) : {}),
-                ...getPositioningStyle("subtitle2", isDesktop),
+                ...getPositioningStyle("subtitle2", true),
                 ...(fieldPositions?.subtitle2 ? { position: "absolute" } : {}),
               }}
             >
@@ -138,8 +126,7 @@ export default function BannerSection({
               className="opacity-90 drop-shadow"
               style={{
                 ...(fieldStyles?.subtitle3 || {}),
-                ...(typeof window !== 'undefined' && window.innerWidth < 640 ? (fieldStyles?.subtitle3Mobile || {}) : {}),
-                ...getPositioningStyle("subtitle3", isDesktop),
+                ...getPositioningStyle("subtitle3", true),
                 ...(fieldPositions?.subtitle3 ? { position: "absolute" } : {}),
               }}
             >
