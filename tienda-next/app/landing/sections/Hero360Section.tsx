@@ -117,12 +117,12 @@ export default function Hero360Section({
           className="w-full h-full max-w-7xl mx-auto px-4 md:px-6 lg:px-8"
           style={{
             display: "grid",
-            gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-            gap: isMobile ? "30px" : "40px",
+            gridTemplateColumns: "1fr",
+            gap: "30px",
             alignItems: "center",
-            minHeight: isMobile ? "700px" : "800px",
-            paddingTop: isMobile ? "40px" : "60px",
-            paddingBottom: isMobile ? "40px" : "60px",
+            minHeight: "800px",
+            paddingTop: "60px",
+            paddingBottom: "60px",
           }}
         >
           {/* IZQUIERDA - Viewer 360 */}
@@ -134,8 +134,8 @@ export default function Hero360Section({
           >
             <div
               style={{
-                width: isMobile ? "280px" : "400px",
-                height: isMobile ? "280px" : "400px",
+                width: "400px",
+                height: "400px",
                 filter: isDark
                   ? "drop-shadow(0 25px 50px rgba(37, 99, 235, 0.25))"
                   : "drop-shadow(0 20px 40px rgba(0, 0, 0, 0.15))",
