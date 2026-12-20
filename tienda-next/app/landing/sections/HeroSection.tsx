@@ -350,7 +350,7 @@ export default function HeroSection({
     borderRadius,
     aspectRatio: "2400 / 1000", // Mantiene el aspect ratio sin saltos
     overflow: "hidden",
-    minHeight: isDesktop ? "400px" : "250px", // Móvil más bajo para reducir LCP
+    minHeight: isDesktop ? "400px" : "400px", // Restaurado para móvil
   };
 
   return (

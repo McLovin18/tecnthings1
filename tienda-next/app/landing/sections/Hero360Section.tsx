@@ -77,7 +77,7 @@ export default function Hero360Section({
     <section
       className="w-full relative overflow-hidden m-0 hero-360-section"
       style={{
-        minHeight: "600px",
+        minHeight: "800px",
         position: "relative",
       }}
     >
