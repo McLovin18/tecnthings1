@@ -1,20 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 import type {
   LandingSection,
   LandingSectionStyles,
   LandingFieldStyle,
 } from "../lib/landing-types";
-
-import HeroSection, { HeroSectionProps } from "./sections/HeroSection";
-import BannerSection, { BannerSectionProps } from "./sections/BannerSection";
-import GallerySection, { GallerySectionProps } from "./sections/GallerySection";
-import FeaturedProductsSection, { FeaturedProductsSectionProps } from "./sections/FeaturedProductsSection";
-import FeaturedCategoriesSection, { FeaturedCategoriesSectionProps } from "./sections/FeaturedCategoriesSection";
-import Hero360Section, { Hero360SectionProps } from "./sections/Hero360Section";
-import PlansSection from "./sections/PlansSection";
-import GoogleCommentsSection, { GoogleCommentsSectionProps } from "./sections/GoogleCommentsSection";
 
 // Definición de props para cada sección
 export type SectionComponentProps = {
@@ -23,22 +15,20 @@ export type SectionComponentProps = {
   fieldStyles?: Record<string, LandingFieldStyle>;
 };
 
-
-// import HeroGoogleReviewSection, { HeroGoogleReviewSectionProps } from "./sections/HeroGoogleReviewSection";
-
+// Code-splitting: cada tipo de sección es un chunk separado.
+// ssr sigue activo (default) para que el HTML llegue a GoogleBot;
+// el JS de cada sección se descarga bajo demanda en el cliente.
 export const sectionRegistry: Record<string, ComponentType<any>> = {
-  hero: HeroSection,
-  hero360: Hero360Section,
-  plans: PlansSection,
+  hero: dynamic(() => import("./sections/HeroSection")),
+  hero360: dynamic(() => import("./sections/Hero360Section")),
+  plans: dynamic(() => import("./sections/PlansSection")),
   // heroGoogleReview: HeroGoogleReviewSection, // Eliminado de la landing
-  googleComments: GoogleCommentsSection,
-  banner: BannerSection,
-  gallery: GallerySection,
-  featuredProducts: FeaturedProductsSection,
-  featuredCategories: FeaturedCategoriesSection,
+  googleComments: dynamic(() => import("./sections/GoogleCommentsSection")),
+  banner: dynamic(() => import("./sections/BannerSection")),
+  gallery: dynamic(() => import("./sections/GallerySection")),
+  featuredProducts: dynamic(() => import("./sections/FeaturedProductsSection")),
+  featuredCategories: dynamic(() => import("./sections/FeaturedCategoriesSection")),
 };
-
-// Eliminado fragmento duplicado
 
 export function SectionRenderer({ section }: { section: LandingSection }) {
   if (section.hidden) return null;
@@ -56,7 +46,7 @@ export function SectionRenderer({ section }: { section: LandingSection }) {
 
   const { props = {}, styles, fieldStyles, fieldPositions } = section;
   let parsedProps = { ...props };
-  
+
   if (section.type === "googleComments" && typeof props.comments === "string") {
     try {
       parsedProps.comments = JSON.parse(props.comments);

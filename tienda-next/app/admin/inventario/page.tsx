@@ -7,12 +7,10 @@ import BodegasAdminPanel from "./BodegasAdminPanel";
 import ProductoFormModal from "./ProductoFormModal";
 import ProductoCard from "../../components/ProductoCard";
 import {
-  crearProducto,
   obtenerProductos,
-  actualizarProducto,
-  eliminarProducto
 } from "../../lib/productos-db";
 import { crearBodegaDefault } from "../../lib/bodegas-db";
+import { callAdminAPI } from "../../lib/admin-api";
 
 type FiltroStock = "todos" | "con-stock" | "poco-stock" | "sin-stock";
 
@@ -236,15 +234,29 @@ export default function AdminInventario() {
                 setEditData(null);
               }}
               onSave={async (data) => {
-                if (editData) {
-                  await actualizarProducto(editData.id, data);
-                } else {
-                  await crearProducto({ ...data, destacado: false });
+                try {
+                  if (editData) {
+                    // Actualizar producto via API con revalidación
+                    await callAdminAPI("/api/admin/products", {
+                      action: "update",
+                      id: editData.id,
+                      data,
+                    });
+                  } else {
+                    // Crear producto via API con revalidación
+                    await callAdminAPI("/api/admin/products", {
+                      action: "create",
+                      data: { ...data, destacado: false },
+                    });
+                  }
+                  const prods = await obtenerProductos({ incluirSinStock: true });
+                  setProductos(prods);
+                  setShowForm(false);
+                  setEditData(null);
+                } catch (error) {
+                  console.error("Error guardando producto:", error);
+                  alert("Error al guardar producto. Por favor intenta de nuevo.");
                 }
-                const prods = await obtenerProductos({ incluirSinStock: true });
-                setProductos(prods);
-                setShowForm(false);
-                setEditData(null);
               }}
             />
 
@@ -287,10 +299,18 @@ export default function AdminInventario() {
                               checked={!!p.destacado}
                               onChange={async (e) => {
                                 setLoading(true);
-                                await actualizarProducto(p.id, { destacado: e.target.checked });
-                                const prods = await obtenerProductos({ incluirSinStock: true });
-                                setProductos(prods);
-                                setLoading(false);
+                                try {
+                                  await callAdminAPI("/api/admin/products", {
+                                    action: "toggle_destacado",
+                                    id: p.id,
+                                  });
+                                  const prods = await obtenerProductos({ incluirSinStock: true });
+                                  setProductos(prods);
+                                } catch (error) {
+                                  console.error("Error actualizando destacado:", error);
+                                } finally {
+                                  setLoading(false);
+                                }
                               }}
                               title="Marcar como destacado"
                             />
@@ -310,9 +330,17 @@ export default function AdminInventario() {
                               className="bg-red-600 text-white px-3 py-1 rounded"
                               onClick={async () => {
                                 if (window.confirm("¿Eliminar producto?")) {
-                                  await eliminarProducto(p.id);
-                                  const prods = await obtenerProductos({ incluirSinStock: true });
-                                  setProductos(prods);
+                                  try {
+                                    await callAdminAPI("/api/admin/products", {
+                                      action: "delete",
+                                      id: p.id,
+                                    });
+                                    const prods = await obtenerProductos({ incluirSinStock: true });
+                                    setProductos(prods);
+                                  } catch (error) {
+                                    console.error("Error eliminando producto:", error);
+                                    alert("Error al eliminar producto. Por favor intenta de nuevo.");
+                                  }
                                 }
                               }}
                             >

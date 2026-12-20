@@ -9,27 +9,35 @@ export function StructuredData() {
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "TecnoThings",
+    name: "Tecnothings S.A.S",
+    alternateName: "TecnoThings",
     url: siteUrl,
     logo: `${siteUrl}/logo.png`,
-    description: "Tienda online especializada en PC Gamer y componentes",
+    description: "Tienda online especializada en laptops gamer, PC gaming, computadoras gaming y componentes de alta calidad. Envíos a Guayaquil, Quito y todo Ecuador.",
     sameAs: [
-      "https://www.facebook.com/tecnothings",
-      "https://www.instagram.com/tecnothings",
-      "https://www.youtube.com/tecnothings",
+      "https://www.instagram.com/tecnothings_ec/",
+      "https://www.facebook.com/TecnothingsEc/",
+      "https://www.tiktok.com/@tecnothings_ec",
     ],
     address: {
       "@type": "PostalAddress",
       addressCountry: "EC",
-      addressLocality: "Quito", // Ajusta según tu ubicación
-      postalCode: "170103",
-      streetAddress: "Tu dirección aquí", // Actualiza
+      addressLocality: "Guayaquil",
+      addressRegion: "Guayas",
+      streetAddress: "Centro Comercial San Felipe",
     },
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "Customer Service",
-      telephone: "+593-XXX-XXXX", // Actualiza
-      email: "soporte@tecnothings.ec",
+      telephone: "+593962873167",
+      email: "Tecnothings.sas@gmail.com",
+      availableLanguage: ["Spanish"],
+    },
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      opens: "09:00",
+      closes: "19:00",
     },
   };
 
@@ -38,6 +46,7 @@ export function StructuredData() {
     "@type": "WebSite",
     name: "TecnoThings",
     url: siteUrl,
+    description: "Tienda online de tecnología gaming en Ecuador",
     potentialAction: {
       "@type": "SearchAction",
       target: {
@@ -46,33 +55,43 @@ export function StructuredData() {
       },
       "query-input": "required name=search_term_string",
     },
+    inLanguage: "es-EC",
   };
 
   const localBusinessSchema = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
-    name: "TecnoThings",
+    name: "Tecnothings S.A.S",
+    alternateName: "TecnoThings",
     image: `${siteUrl}/logo.png`,
     description:
-      "Tienda online de PC Gamer y componentes gaming con envíos a Ecuador",
+      "Tienda online de laptops gamer, PC gaming y componentes con envíos a Guayaquil, Quito y todo Ecuador",
     address: {
       "@type": "PostalAddress",
-      streetAddress: "Tu dirección aquí",
-      addressLocality: "Quito",
-      addressRegion: "Pichincha",
-      postalCode: "170103",
+      streetAddress: "Centro Comercial San Felipe",
+      addressLocality: "Guayaquil",
+      addressRegion: "Guayas",
       addressCountry: "EC",
     },
-    telephone: "+593-XXX-XXXX",
-    email: "soporte@tecnothings.ec",
+    telephone: "+593962873167",
+    email: "Tecnothings.sas@gmail.com",
+    url: siteUrl,
     openingHoursSpecification: {
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
       opens: "09:00",
-      closes: "18:00",
+      closes: "19:00",
     },
-    areaServed: "EC",
+    areaServed: {
+      "@type": "Country",
+      name: "Ecuador",
+    },
     priceRange: "$$",
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: "-2.1294173978516073",
+      longitude: "-79.9309434253004",
+    },
   };
 
   return (

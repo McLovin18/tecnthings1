@@ -17,6 +17,7 @@ type ProductoCardProps = {
   onAddCart?: (producto: any) => void;
   onEye?: (producto: any) => void;
   showFav?: boolean;
+  priority?: boolean;
 };
 
 function ProductoCard({
@@ -27,6 +28,7 @@ function ProductoCard({
   onAddCart,
   onEye,
   showFav = false,
+  priority = false,
 }: ProductoCardProps) {
   const {
     isLogged,
@@ -148,18 +150,18 @@ function ProductoCard({
         "
       >
         <Image
-          src={producto.imagenes?.[0] || "/no-image.png"}
+          src={producto.imagenes?.[0] || "/logo_tecno.png"}
           alt={producto.nombre || "Producto"}
           fill
-          sizes="(max-width: 640px) 140px, (max-width: 768px) 100vw, 400px"
+          sizes="(max-width: 640px) 110px, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
           className="
             object-contain
             p-3 sm:p-5
             group-hover:scale-105
             transition-transform duration-500
           "
-          priority={false}
-          loading="lazy"
+          priority={priority}
+          loading={priority ? "eager" : "lazy"}
         />
         {/* Badge descuento */}
         {hasDiscount && (
@@ -325,6 +327,7 @@ export default React.memo(ProductoCard, (prevProps, nextProps) => {
     prevProps.producto.id === nextProps.producto.id &&
     prevProps.showCart === nextProps.showCart &&
     prevProps.showEye === nextProps.showEye &&
-    prevProps.showFav === nextProps.showFav
+    prevProps.showFav === nextProps.showFav &&
+    prevProps.priority === nextProps.priority
   );
 });

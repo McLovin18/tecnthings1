@@ -99,7 +99,7 @@ export default function CartPage() {
 							<div className="space-y-4">
 								{carrito.map((p) => (
 									<div key={p.id} className="flex items-center gap-4 bg-white dark:bg-slate-800 rounded-xl shadow p-4">
-										<img src={p.imagenes?.[0] || "/no-image.png"} alt={p.nombre} className="w-20 h-20 object-contain rounded-lg border" />
+										<img src={p.imagenes?.[0] || "/logo_tecno.png"} alt={p.nombre} className="w-20 h-20 object-contain rounded-lg border" />
 										<div className="flex-1">
 											<div className="font-bold text-lg">{p.nombre}</div>
 											<div className="text-slate-500 dark:text-slate-300">${p.precio}</div>

@@ -94,19 +94,16 @@ export default function Hero360Section({
       }}
     >
       {/* Background Image - responsive según dispositivo */}
-      <img
-        src="/banner_img.jpeg"
-        alt="Background"
+      <Image
+        src={backgroundImage || "/banner_img.jpeg"}
+        alt=""
+        fill
+        priority
+        sizes="100vw"
         style={{
-          position: "absolute",
-          top: "0",
-          left: "0",
-          width: "100%",
-          height: isMobile ? "700px" : "800px",
           objectFit: "cover",
           objectPosition: "center",
           zIndex: 0,
-          display: "block",
         }}
       />
 

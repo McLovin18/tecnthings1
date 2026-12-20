@@ -84,10 +84,10 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "geolocation=(), microphone=(), camera=()",
           },
-          // Cache headers para mejor rendimiento
+          // Cache headers para páginas HTML (ISR)
           {
             key: "Cache-Control",
-            value: "public, max-age=3600, must-revalidate",
+            value: "public, max-age=0, must-revalidate",
           },
         ],
       },
@@ -108,6 +108,64 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "public, max-age=86400, must-revalidate",
+          },
+        ],
+      },
+      // Cache para assets de Next.js (JS, CSS)
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      // Cache para fuentes
+      {
+        source: "/fonts/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      // No cache para APIs
+      {
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, must-revalidate",
+          },
+        ],
+      },
+      // Cache moderado para páginas públicas
+      {
+        source: "/productos",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, s-maxage=1200, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/products-by-category/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, s-maxage=1200, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/blogs/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
           },
         ],
       },
@@ -143,6 +201,19 @@ const nextConfig: NextConfig = {
       {
         source: "/tienda",
         destination: "/productos",
+        permanent: true,
+      },
+      // Redirigir rutas duplicadas de /home a públicas (para SEO)
+      // Nota: Estas rutas /home/* siguen funcionando para usuarios autenticados
+      // pero redirigimos las versiones públicas para evitar duplicación
+      {
+        source: "/home/productos",
+        destination: "/productos",
+        permanent: true,
+      },
+      {
+        source: "/home/blogs",
+        destination: "/blogs",
         permanent: true,
       },
     ];

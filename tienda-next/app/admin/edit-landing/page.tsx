@@ -21,6 +21,7 @@ import {
 import { LandingSection } from "../../lib/landing-types";
 import { sectionSchemas } from "../../landing/sectionSchemas";
 import { SectionRenderer } from "../../landing/sectionRegistry";
+import { callAdminAPI } from "../../lib/admin-api";
 
 import { obtenerProductos } from "../../lib/productos-db";
 import ProductoCard from "../../components/ProductoCard";
@@ -3188,14 +3189,24 @@ export default function LandingEditor() {
             <button
               onClick={async () => {
                 setSaving(true);
-                // Aseguramos que la configuración actual de destacados
-                // se copie primero a draft y luego a published
-                await updateFeaturedProducts(
-                  featuredProducts.map((p) => p.id || p)
-                );
-                await publishLanding();
-                setSaving(false);
-                alert("Landing publicada (hero, destacados y secciones)");
+                try {
+                  // Primero guardar todos los cambios actuales en draft
+                  await saveLandingSections(sections);
+                  await updateFeaturedProducts(
+                    featuredProducts.map((p) => p.id || p)
+                  );
+                  
+                  // Luego publicar via API con revalidación
+                  await callAdminAPI("/api/admin/landing", {
+                    action: "publish",
+                  });
+                  alert("Landing publicada (hero, destacados y secciones)");
+                } catch (error) {
+                  console.error("Error publicando landing:", error);
+                  alert("Error al publicar landing. Por favor intenta de nuevo.");
+                } finally {
+                  setSaving(false);
+                }
               }}
               className="bg-purple-700 text-white px-4 py-2 rounded flex items-center gap-2 disabled:opacity-60"
               disabled={saving}

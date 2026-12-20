@@ -10,10 +10,6 @@ import LayoutContentClient from "./components/LayoutContentClient";
 import { StructuredData } from "./components/StructuredData";
 import type { Metadata, Viewport } from "next";
 
-// ISR Global: Revalidar sitio cada 30 minutos
-// Optimiza regeneración de página principal y otros contenidos estáticos
-export const revalidate = 1800;
-
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.tecnothings.com";
 const SITE_NAME = "TecnoThings";
 
@@ -130,8 +126,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es">
       <head>
-        {/* Google Tag Manager */}
+        {/* Google Tag Manager - diferido */}
         <script
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -144,20 +141,27 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         {/* End Google Tag Manager */}
 
-                {/* Google Analytics gtag.js - insertado justo después de <head> */}
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-K1Q0MYDSKF"></script>
+        {/* Google Analytics: GA4 se carga vía GTM. Solo definimos el shim
+            de gtag para que los eventos del sitio (add_to_cart, purchase)
+            lleguen al dataLayer que GTM procesa. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-K1Q0MYDSKF');
+              window.gtag = function(){
+                if (arguments[0] === 'event') {
+                  var params = arguments[2] || {};
+                  window.dataLayer.push(Object.assign({ event: arguments[1] }, params));
+                } else {
+                  window.dataLayer.push(arguments);
+                }
+              };
             `,
           }}
         />
-        {/* Meta Pixel Code */}
+        {/* Meta Pixel Code - diferido */}
         <script
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               !function(f,b,e,v,n,t,s)
@@ -183,6 +187,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </noscript>
         {/* End Meta Pixel Code */}
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+
+        {/* Preconnect a dominios externos */}
+        <link rel="preconnect" href="https://www.googletagmanager.com" />
+        <link rel="preconnect" href="https://www.google-analytics.com" />
+        <link rel="preconnect" href="https://connect.facebook.net" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+
         <StructuredData />
       </head>
       <body className="relative">

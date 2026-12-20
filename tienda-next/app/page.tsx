@@ -1,62 +1,39 @@
-"use client";
-
-
-import BottomBarPublic from "./components/BottomBarPublic";
-import CartFloatingButton from "./components/CartFloatingButton";
-import WhatsAppFloatingButton from "./components/WhatsAppFloatingButton";
-import { useUser } from "./context/UserContext";
-
-import { useEffect, useState, useRef } from "react";
-import { getLandingPage } from "./lib/landing-db";
-import ProductoCard from "./components/ProductoCard";
-import { SectionRenderer } from "./landing/sectionRegistry";
-import Hero360Section from "./landing/sections/Hero360Section";
-import PlansSection from "./landing/sections/PlansSection";
 import type { LandingSection } from "./lib/landing-types";
-import { obtenerProductos, obtenerProductosDestacados, onProductosDestacadosChange } from "./lib/productos-db";
-import { Loading3DIcon } from "./components/Loading3DIcon";
+import { getLandingSectionsServer, getProductosDestacadosServer } from "./lib/landing-server";
+import HomeClient from "./components/HomeClient";
 
-export default function Home() {
-  const { isLogged } = useUser();
-  const [landing, setLanding] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [productos, setProductos] = useState<any[]>([]);
-  const [productosDestacados, setProductosDestacados] = useState<any[]>([]);
-  const [showPlans, setShowPlans] = useState(false);
-  const plansRef = useRef<HTMLDivElement>(null);
+// ISR: Revalidar cada 10 minutos para homepage (cambios frecuentes en landing/destacados)
+export const revalidate = 600;
 
-  useEffect(() => {
-    async function fetchLanding() {
-      const landingData = await getLandingPage();
-      setLanding(landingData);
+export default async function Home() {
+  // Fetch data en el servidor (firebase-admin) para SSR con manejo de errores
+  let sectionsRaw: any[] = [];
+  let productosDestacados: any[] = [];
+
+  try {
+    const results = await Promise.allSettled([
+      getLandingSectionsServer(),
+      getProductosDestacadosServer(),
+    ]);
+
+    sectionsRaw = results[0].status === 'fulfilled' ? results[0].value : [];
+    productosDestacados = results[1].status === 'fulfilled' ? results[1].value : [];
+
+    if (results[0].status === 'rejected') {
+      console.error('Error fetching landing sections:', results[0].reason);
     }
-    fetchLanding();
-  }, []);
-
-  useEffect(() => {
-    // Usar listener en tiempo real para que se actualice cuando cambien los productos destacados
-    const unsubscribe = onProductosDestacadosChange((destacados) => {
-      setProductosDestacados(destacados);
-      setLoading(false);
-    });
-    
-    return () => unsubscribe();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen  sm:py-6">
-        <Loading3DIcon />
-      </div>
-    );
+    if (results[1].status === 'rejected') {
+      console.error('Error fetching featured products:', results[1].reason);
+    }
+  } catch (error) {
+    console.error('Error in server-side data fetching:', error);
   }
 
-  // Usar productos destacados dinámicos obtenidos del listener
-  // Los productos destacados se actualizan en tiempo real cuando se marcan/desmarcan en el inventario
-  const destacados = productosDestacados;
+  // Usar productos destacados obtenidos del servidor (o array vacío si falló)
+  const destacados = productosDestacados || [];
 
   // Normalizar secciones a LandingSection (migrando legacy si hace falta)
-  const rawSections: any[] = landing?.sections || [];
+  const rawSections: any[] = sectionsRaw || [];
   const sections: LandingSection[] = rawSections.map((s: any, index: number) => {
     let base: LandingSection;
     if (s && s.props) {
@@ -110,21 +87,6 @@ export default function Home() {
       images: ["/img_1.png", "/img_2.png", "/img_3.png", "/img_4.png"],
       autoPlay: true,
       interval: 2000,
-      onPrimaryButtonClick: () => {
-        setShowPlans(!showPlans);
-        // Hacer scroll hacia PlansSection después de mostrar
-        setTimeout(() => {
-          if (plansRef.current) {
-            const elementPosition = plansRef.current.getBoundingClientRect().top + window.scrollY;
-            // Restar 120px para dejar espacio del navbar y un margen adicional
-            const offsetPosition = elementPosition - 120;
-            window.scrollTo({
-              top: offsetPosition,
-              behavior: 'smooth'
-            });
-          }
-        }, 100);
-      },
     },
     styles: {},
     hidden: false,
@@ -134,31 +96,9 @@ export default function Home() {
   const allSections = [...sections, hero360Section];
 
   return (
-    <>
-      {/* Botón flotante de WhatsApp aún más arriba */}
-      <WhatsAppFloatingButton />
-      <CartFloatingButton />
-      <div className="bg-white dark:bg-black text-slate-900 dark:text-white min-h-screen flex flex-col w-full">
-        <main className="flex-1 w-full flex flex-col gap-0">
-          {/* Todas las secciones incluyendo Hero360 renderizadas por orden */}
-          {allSections
-            .slice()
-            .sort((a, b) => (a.order || 0) - (b.order || 0))
-            .map((section) => (
-              <div key={section.id}>
-                <SectionRenderer section={section} />
-                {/* Mostrar PlansSection después de Hero360 */}
-                {section.id === "hero360-static" && showPlans && (
-                  <div ref={plansRef}>
-                    <PlansSection />
-                  </div>
-                )}
-              </div>
-            ))}
-        </main>
-      </div>
-      {/* Mostrar BottomBarPublic solo si NO está autenticado */}
-      {!isLogged && <BottomBarPublic />}
-    </>
+    <HomeClient
+      sections={allSections}
+      initialDestacados={destacados}
+    />
   );
 }

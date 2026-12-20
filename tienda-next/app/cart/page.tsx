@@ -704,7 +704,7 @@ export default function CartPage() {
                       {/* Imagen */}
                       <div className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 flex items-center justify-center">
                         <img
-                          src={p.imagenes?.[0] || "/no-image.png"}
+                          src={p.imagenes?.[0] || "/logo_tecno.png"}
                           alt={p.nombre}
                           className="w-full h-full object-contain"
                         />

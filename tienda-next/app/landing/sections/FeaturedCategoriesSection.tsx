@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import type {
   LandingSectionStyles,
   LandingFieldStyle,
@@ -36,8 +37,6 @@ export default function FeaturedCategoriesSection({
     (c) => c && (c.title || c.image || c.link)
   );
 
-  if (!categories.length && !title) return null;
-
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const [itemsPerView, setItemsPerView] = React.useState(3);
 
@@ -68,6 +67,8 @@ export default function FeaturedCategoriesSection({
     }, 3000);
     return () => clearInterval(id);
   }, [hasCarousel, categories.length]);
+
+  if (!categories.length && !title) return null;
 
   const getVisibleItems = () => {
     if (!hasCarousel) return categories;
@@ -147,11 +148,14 @@ export default function FeaturedCategoriesSection({
               className="group block w-full max-w-md md:max-w-2xl mx-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 md:p-1 hover:border-purple-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               {cat.image && (
-                <div className="aspect-square w-full h-80 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 mb-3">
-                  <img
+                <div className="aspect-square w-full h-80 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 mb-3 relative">
+                  <Image
                     src={cat.image}
                     alt={cat.title || "Categoría"}
-                    className="w-full h-full rounded-2xl object-cover group-hover:scale-105 transition-transform duration-500"
+                    fill
+                    sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw"
+                    className="rounded-2xl object-cover group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
                   />
                 </div>
               )}

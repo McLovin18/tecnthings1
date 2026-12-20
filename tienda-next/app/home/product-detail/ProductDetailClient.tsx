@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import BottomBarPublic from "../../components/BottomBarPublic";
 import RelatedProductsCarousel from "../../components/RelatedProductsCarousel";
 import { Loading3DIcon } from "../../components/Loading3DIcon";
@@ -245,10 +246,14 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                 </span>
               )}
 
-              <img
-                src={product.imagenes?.[imgIdx] || "/no-image.png"}
+              <Image
+                src={product.imagenes?.[imgIdx] || "/logo_tecno.png"}
                 alt={product.nombre}
-                className="w-full h-full object-contain p-5"
+                fill
+                priority={imgIdx === 0}
+                sizes="(max-width: 768px) 100vw, 44vw"
+                className="object-contain"
+                style={{ padding: "1.25rem" }}
               />
 
               {product.imagenes?.length > 1 && imgIdx > 0 && (
@@ -276,9 +281,9 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                   <button
                     key={idx}
                     onClick={() => setImgIdx(idx)}
-                    className={`w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${imgIdx === idx ? "border-[#7b68ee] ring-2 ring-[#7b68ee]/30" : "border-slate-200 dark:border-white/10 opacity-70 hover:opacity-100"}`}
+                    className={`relative w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${imgIdx === idx ? "border-[#7b68ee] ring-2 ring-[#7b68ee]/30" : "border-slate-200 dark:border-white/10 opacity-70 hover:opacity-100"}`}
                   >
-                    <img src={img} alt={`${product.nombre} ${idx + 1}`} className="w-full h-full object-cover" />
+                    <Image src={img} alt={`${product.nombre} ${idx + 1}`} fill sizes="64px" className="object-cover" />
                   </button>
                 ))}
               </div>

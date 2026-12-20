@@ -226,7 +226,7 @@ export default function CartPage() {
                         className="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-slate-800 rounded-xl shadow p-4"
                       >
                         <img
-                          src={p.imagenes?.[0] || "/no-image.png"}
+                          src={p.imagenes?.[0] || "/logo_tecno.png"}
                           alt={p.nombre}
                           className="w-20 h-20 sm:w-24 sm:h-24 object-contain rounded-lg border flex-shrink-0"
                         />

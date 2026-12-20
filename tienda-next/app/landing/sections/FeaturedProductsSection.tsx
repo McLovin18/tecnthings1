@@ -192,7 +192,7 @@ export default function FeaturedProductsSection({
                 }`}
                 style={{ width: "100%", minWidth: 0 }}
               >
-                <ProductoCard producto={prod} />
+                <ProductoCard producto={prod} priority={idx === 0} />
               </div>
             ))}
           </div>

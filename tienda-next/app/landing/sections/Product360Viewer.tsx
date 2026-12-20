@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 
 type Props = {
   images: string[];
@@ -18,14 +19,6 @@ export default function Product360Viewer({
   const [isDragging, setIsDragging] = useState(false);
   const dragStartX = useRef(0);
   const dragThreshold = 30; // pixels antes de considerar que es un drag
-
-  // 🔥 Preload de imágenes (pro feature)
-  useEffect(() => {
-    images.forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
-  }, [images]);
 
   const next = () => {
     setIsTransitioning(true);
@@ -90,7 +83,7 @@ export default function Product360Viewer({
   const containerStyle = {
     position: "relative" as const,
     width: "100%",
-    maxWidth: 500,
+    height: "100%",
   };
 
   const controlsStyle = {
@@ -136,15 +129,21 @@ export default function Product360Viewer({
 
   return (
     <div style={containerStyle}>
-      <img
+      <Image
         src={images[index]}
-        style={imageStyle as any}
+        alt={`Product view ${index + 1}`}
+        fill
+        priority={index === 0}
+        sizes="(max-width: 768px) 280px, 400px"
+        style={{
+          ...imageStyle,
+          objectFit: "contain",
+        }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={() => setIsDragging(false)}
         draggable={false}
-        alt={`Product view ${index + 1}`}
       />
 
 

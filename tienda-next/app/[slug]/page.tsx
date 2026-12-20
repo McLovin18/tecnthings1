@@ -1,21 +1,31 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import {
-  obtenerProductoPorId,
-  obtenerProductoPorSlug,
-  obtenerProductosPorCategoria,
-  obtenerProductosPorSubcategoria,
-  obtenerProductosPorSubsubcategoria,
-} from "../lib/productos-db";
+  getProductoPorSlugServer,
+  getProductosPorCategoriaServer,
+  getProductosPorSubcategoriaServer,
+  getProductosPorSubsubcategoriaServer,
+} from "../lib/productos-server";
+import { getCategoriasServer, findCategoryBySlugServer } from "../lib/categorias-server";
 import ProductDetailClient from "../home/product-detail/ProductDetailClient";
 import CategoryPageClient from "./CategoryPageClient";
-import { parseCategorySlug, generateCategorySlug, parseCategorySlugWithData } from "../lib/slug";
-import { findCategoryIdBySlug, findSubcategoryIdBySlug, findSubsubcategoryIdBySlug, findCategoryBySlug, obtenerCategorias } from "../lib/categorias-db";
+import { parseCategorySlugWithData, generateCategorySlug, createCategorySlug } from "../lib/slug";
+import { ProductSchema } from "../components/ProductSchema";
+import { BreadcrumbSchema } from "../components/BreadcrumbSchema";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.tecnothings.com";
 
+// ISR para productos individuales: revalidar cada 30 minutos (menos crítico)
+export const revalidate = 1800;
+
+// Deduplica fetches entre generateMetadata y Page dentro del mismo request
+const getProductoCached = cache(getProductoPorSlugServer);
+const getCategoriasCached = cache(getCategoriasServer);
+
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ minPrice?: string; maxPrice?: string }>;
 }
 
 function stripHtml(input: string) {
@@ -32,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   
   // Try to find product by slug first
-  const product = await obtenerProductoPorSlug(decodedSlug);
+  const product = await getProductoCached(decodedSlug);
   
   if (product) {
     const title = `${product.nombre} | TecnoThings`;
@@ -62,7 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   // It's a category - get category name for SEO
-  const categorias = await obtenerCategorias();
+  const categorias = await getCategoriasCached();
   const { category, subcategory, subsubcategory } = parseCategorySlugWithData(slug, categorias);
   
   if (category) {
@@ -70,7 +80,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     let subcategoriaNombre = "";
     let subsubcategoriaNombre = "";
     
-    const categoryData = await findCategoryBySlug(category);
+    const categoryData = await findCategoryBySlugServer(category);
     if (categoryData) {
       categoriaNombre = categoryData.nombre;
       
@@ -134,48 +144,100 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const { slug } = await params;
+  const sp = searchParams ? await searchParams : {};
   let decodedSlug = slug;
   try {
     decodedSlug = slug ? decodeURIComponent(slug) : slug;
   } catch (e) {
     decodedSlug = slug;
   }
-  
+
+  // Si el slug está vacío o es undefined, retornar 404 (la ruta raíz es manejada por /page.tsx)
+  if (!decodedSlug || decodedSlug === "" || decodedSlug === undefined) {
+    notFound();
+  }
+
   // Try to find product by slug first
-  const product = await obtenerProductoPorSlug(decodedSlug);
+  const product = await getProductoCached(decodedSlug);
   
   if (product) {
     // It's a product - show product detail
     let related = [] as any[];
 
     if (product.subsubcategoria && product.subcategoria && product.categoria) {
-      related = await obtenerProductosPorSubsubcategoria(product.subsubcategoria, product.subcategoria, product.categoria, null, { incluirSinStock: false });
+      related = await getProductosPorSubsubcategoriaServer(product.subsubcategoria, product.subcategoria, product.categoria, null, false);
     }
 
     if ((!related || related.length === 0) && product.subcategoria && product.categoria) {
-      related = await obtenerProductosPorSubcategoria(product.subcategoria, product.categoria, null, { incluirSinStock: false });
+      related = await getProductosPorSubcategoriaServer(product.subcategoria, product.categoria, null, false);
     }
 
     if ((!related || related.length === 0) && product.categoria) {
-      related = await obtenerProductosPorCategoria(product.categoria, null, { incluirSinStock: false });
+      related = await getProductosPorCategoriaServer(product.categoria, null, false);
     }
 
     related = (related || []).filter((item) => item.id !== product.id);
 
-    // Convert Firebase Timestamps to plain values to avoid "toJSON method not supported" error
-    const plainProduct = JSON.parse(JSON.stringify(product));
-    const plainRelated = related.map((item) => JSON.parse(JSON.stringify(item)));
+    const plainProduct = product;
+    const plainRelated = related;
 
-    return <ProductDetailClient product={plainProduct} relatedProducts={plainRelated} />;
+    // Generate product slug for URL
+    const productSlug = product.nombre
+      ?.toLowerCase()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "") || slug;
+
+    // Breadcrumb items — URLs limpias por slug de categoría
+    const breadcrumbItems = [
+      { name: "Inicio", url: SITE_URL },
+      { name: "Productos", url: `${SITE_URL}/productos` },
+    ];
+
+    // Resolver IDs de categoría -> nombres -> slugs canónicos
+    const categorias = await getCategoriasCached();
+    let catData: any = null;
+    let subData: any = null;
+    if (product.categoria) {
+      catData = categorias.find((c: any) => c.id === product.categoria);
+      if (catData && product.subcategoria) {
+        subData = (catData.subcategorias || []).find((s: any) => s.id === product.subcategoria);
+      }
+    }
+
+    if (catData?.nombre) {
+      const catSlug = generateCategorySlug(catData.nombre);
+      breadcrumbItems.push({
+        name: catData.nombre,
+        url: `${SITE_URL}/${catSlug}`,
+      });
+
+      if (subData?.nombre) {
+        breadcrumbItems.push({
+          name: subData.nombre,
+          url: `${SITE_URL}/${createCategorySlug(catData.nombre, subData.nombre)}`,
+        });
+      }
+    }
+
+    breadcrumbItems.push({
+      name: product.nombre || "Producto",
+      url: `${SITE_URL}/${productSlug}`,
+    });
+
+    return (
+      <>
+        <ProductSchema product={plainProduct} />
+        <BreadcrumbSchema items={breadcrumbItems} />
+        <ProductDetailClient product={plainProduct} relatedProducts={plainRelated} />
+      </>
+    );
   }
   
   // It's a category slug - resolve IDs and render category page
-  const categorias = await obtenerCategorias();
+  const categorias = await getCategoriasCached();
   const { category, subcategory, subsubcategory } = parseCategorySlugWithData(decodedSlug, categorias);
-  
-  console.log(`Parsed slug: ${slug} (decoded: ${decodedSlug}) -> category=${category}, subcategory=${subcategory}, subsubcategory=${subsubcategory}`);
   
   if (category) {
     let categoriaId = "";
@@ -185,11 +247,10 @@ export default async function Page({ params }: Props) {
     let subcategoriaNombre = "";
     let subsubcategoriaNombre = "";
     
-    const categoryData = await findCategoryBySlug(category);
+    const categoryData = await findCategoryBySlugServer(category);
     if (categoryData) {
       categoriaId = categoryData.id;
       categoriaNombre = categoryData.nombre;
-      console.log(`Found category: ${categoryData.nombre} (id=${categoryData.id})`);
       
       if (subcategory && categoryData.subcategorias) {
         const subData = categoryData.subcategorias.find((sub: any) => {
@@ -199,7 +260,6 @@ export default async function Page({ params }: Props) {
         if (subData) {
           subcategoriaId = subData.id;
           subcategoriaNombre = subData.nombre;
-          console.log(`Found subcategory: ${subData.nombre} (id=${subData.id})`);
           
           if (subsubcategory && subData.subcategorias) {
             const subsubData = subData.subcategorias.find((subsub: any) => {
@@ -209,54 +269,67 @@ export default async function Page({ params }: Props) {
             if (subsubData) {
               subsubcategoriaId = subsubData.id;
               subsubcategoriaNombre = subsubData.nombre;
-              console.log(`Found subsubcategory: ${subsubData.nombre} (id=${subsubData.id})`);
-            } else {
-              console.log(`⚠️ Subsubcategory not found: ${subsubcategory} in subcategory ${subData.nombre}`);
             }
           }
-        } else {
-          console.log(`⚠️ Subcategory not found: ${subcategory} in category ${categoryData.nombre}`);
-          console.log(`   Available subcategories:`, categoryData.subcategorias.map((s: any) => ({ nombre: s.nombre, slug: generateCategorySlug(s.nombre) })));
         }
-      } else if (subcategory) {
-        console.log(`⚠️ Subcategory requested but category has no subcategorias`);
       }
-    } else {
-      console.log(`⚠️ Category not found: ${category}`);
     }
     
     // Fetch products for this category
     let productos: any[] = [];
     if (subsubcategoriaId && subcategoriaId && categoriaId) {
-      console.log(`Fetching subsubcategoria: subsubcategoriaId=${subsubcategoriaId}, subcategoriaId=${subcategoriaId}, categoriaId=${categoriaId}`);
-      productos = await obtenerProductosPorSubsubcategoria(subsubcategoriaId, subcategoriaId, categoriaId);
-      console.log(`Products fetched: ${productos.length}`);
-      productos.forEach(p => console.log(` - ${p.nombre}: subcategoria=${p.subcategoria}, subsubcategoria=${p.subsubcategoria}`));
+      productos = await getProductosPorSubsubcategoriaServer(subsubcategoriaId, subcategoriaId, categoriaId);
     } else if (subcategoriaId && categoriaId) {
-      console.log(`Fetching subcategoria: subcategoriaId=${subcategoriaId}, categoriaId=${categoriaId}`);
-      productos = await obtenerProductosPorSubcategoria(subcategoriaId, categoriaId);
-      console.log(`Products fetched: ${productos.length}`);
-      productos.forEach(p => console.log(` - ${p.nombre}: subcategoria=${p.subcategoria}`));
+      productos = await getProductosPorSubcategoriaServer(subcategoriaId, categoriaId);
     } else if (categoriaId) {
-      console.log(`Fetching categoria: categoriaId=${categoriaId}`);
-      productos = await obtenerProductosPorCategoria(categoriaId);
-      console.log(`Products fetched: ${productos.length}`);
+      productos = await getProductosPorCategoriaServer(categoriaId);
     }
     
-    // Convert Firebase Timestamps to plain values
-    const plainProductos = productos.map((item) => JSON.parse(JSON.stringify(item)));
-    
+    const plainProductos = productos;
+
+    // Generate breadcrumb items for category
+    const breadcrumbItems = [
+      { name: "Inicio", url: SITE_URL },
+      { name: "Productos", url: `${SITE_URL}/productos` },
+    ];
+
+    if (categoriaNombre) {
+      breadcrumbItems.push({
+        name: categoriaNombre,
+        url: `${SITE_URL}/${slug.split('/')[0]}`,
+      });
+    }
+
+    if (subcategoriaNombre) {
+      breadcrumbItems.push({
+        name: subcategoriaNombre,
+        url: `${SITE_URL}/${slug.split('/').slice(0, 2).join('/')}`,
+      });
+    }
+
+    if (subsubcategoriaNombre) {
+      breadcrumbItems.push({
+        name: subsubcategoriaNombre,
+        url: `${SITE_URL}/${slug}`,
+      });
+    }
+
     return (
-      <CategoryPageClient 
-        productos={plainProductos}
-        categoriaId={categoriaId}
-        subcategoriaId={subcategoriaId}
-        subsubcategoriaId={subsubcategoriaId}
-        slug={slug}
-        categoriaNombre={categoriaNombre}
-        subcategoriaNombre={subcategoriaNombre}
-        subsubcategoriaNombre={subsubcategoriaNombre}
-      />
+      <>
+        <BreadcrumbSchema items={breadcrumbItems} />
+        <CategoryPageClient
+          productos={plainProductos}
+          categoriaId={categoriaId}
+          subcategoriaId={subcategoriaId}
+          subsubcategoriaId={subsubcategoriaId}
+          slug={slug}
+          categoriaNombre={categoriaNombre}
+          subcategoriaNombre={subcategoriaNombre}
+          subsubcategoriaNombre={subsubcategoriaNombre}
+          initialMinPrice={sp.minPrice}
+          initialMaxPrice={sp.maxPrice}
+        />
+      </>
     );
   }
   

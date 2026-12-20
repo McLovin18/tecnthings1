@@ -14,14 +14,16 @@ interface CategoryPageClientProps {
   categoriaNombre?: string;
   subcategoriaNombre?: string;
   subsubcategoriaNombre?: string;
+  initialMinPrice?: string;
+  initialMaxPrice?: string;
 }
 
-export default function CategoryPageClient({ productos, categoriaId, subcategoriaId, subsubcategoriaId, slug, categoriaNombre, subcategoriaNombre, subsubcategoriaNombre }: CategoryPageClientProps) {
+export default function CategoryPageClient({ productos, categoriaId, subcategoriaId, subsubcategoriaId, slug, categoriaNombre, subcategoriaNombre, subsubcategoriaNombre, initialMinPrice, initialMaxPrice }: CategoryPageClientProps) {
   const [search, setSearch] = useState("");
-  const [precioMin, setPrecioMin] = useState("");
-  const [precioMax, setPrecioMax] = useState("");
+  const [precioMin, setPrecioMin] = useState(initialMinPrice || "");
+  const [precioMax, setPrecioMax] = useState(initialMaxPrice || "");
   const [orden, setOrden] = useState("price-low");
-  const [showPrecio, setShowPrecio] = useState(false);
+  const [showPrecio, setShowPrecio] = useState(!!(initialMinPrice || initialMaxPrice));
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const [slugArray, setSlugArray] = useState<string[]>([]);
