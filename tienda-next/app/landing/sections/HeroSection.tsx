@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import type {
   LandingSectionStyles,
   LandingFieldStyle,
@@ -345,10 +346,11 @@ export default function HeroSection({
     textAlign,
   };
 
-  const innerStyle: React.CSSProperties = { 
+  const innerStyle: React.CSSProperties = {
     borderRadius,
     aspectRatio: "2400 / 1000", // Mantiene el aspect ratio sin saltos
     overflow: "hidden",
+    minHeight: isDesktop ? "400px" : "250px", // Móvil más bajo para reducir LCP
   };
 
   return (
@@ -362,16 +364,14 @@ export default function HeroSection({
           backgroundPosition: 'center',
         }}
       >
-        <img
+        <Image
           src={current.image}
           alt={current.title || "Hero"}
-          width={1920}
-          height={840}
-          loading="eager"
-          decoding="async"
-          className="w-full h-full object-cover block"
-          style={{ borderRadius, display: "block" }}
-          draggable={false}
+          fill
+          priority
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 100vw, 1920px"
+          className="w-full h-full object-cover"
+          style={{ borderRadius }}
         />
 
         {/* Badge de Google Maps */}

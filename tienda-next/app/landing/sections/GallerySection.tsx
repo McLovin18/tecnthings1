@@ -164,13 +164,13 @@ export default function GallerySection({
           </button>
         )}
 
-        {/* ── Grid de cards con min-height reservado para evitar CLS ── */}
+        {/* ── Grid de cards con min-height reservado para evitar CLS (móvil más agresivo) ── */}
         <div
           className="grid gap-4 sm:gap-5 lg:gap-6 w-full"
           style={{
             gridTemplateColumns: `repeat(${effectiveCols}, minmax(0, 1fr))`,
-            // Pre-reservar altura según número de columnas
-            minHeight: effectiveCols > 1 ? "280px" : "320px",
+            // Pre-reservar altura según número de columnas (móvil menor que desktop)
+            minHeight: effectiveCols > 1 ? "220px" : "280px",
             // Animación de entrada según dirección
             animation: isAnimating
               ? `slideIn${animDir === "right" ? "Right" : "Left"} 0.28s ease`

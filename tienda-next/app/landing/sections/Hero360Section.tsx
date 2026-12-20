@@ -77,13 +77,13 @@ export default function Hero360Section({
     <section
       className="w-full relative overflow-hidden m-0 hero-360-section"
       style={{
-        minHeight: "800px",
+        minHeight: "600px",
         position: "relative",
       }}
     >
       {/* Background Image - responsive según dispositivo */}
       <Image
-        src={backgroundImage || "/banner_img.jpeg"}
+        src={backgroundImage || "/banner_img.webp"}
         alt=""
         fill
         priority

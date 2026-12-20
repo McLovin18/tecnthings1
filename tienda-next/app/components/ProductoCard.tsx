@@ -156,6 +156,7 @@ function ProductoCard({
           src={producto.imagenes?.[0] || "/logo_tecno.png"}
           alt={producto.nombre || "Producto"}
           fill
+          priority={priority}
           sizes="(max-width: 640px) 110px, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
           className="
             object-contain

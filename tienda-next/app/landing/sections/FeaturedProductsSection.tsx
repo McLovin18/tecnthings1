@@ -179,7 +179,7 @@ export default function FeaturedProductsSection({
             }
             style={{
               // Pre-reservar altura según breakpoint para evitar CLS
-              minHeight: "320px",
+              minHeight: "260px",
               minWidth: 0,
               animation: isAnimating
                 ? `slideIn${animDir === "right" ? "Right" : "Left"} 0.28s ease`
