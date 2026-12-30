@@ -37,6 +37,15 @@ export async function getProductosServer(incluirSinStock = false, maxResults = 5
 }
 
 /**
+ * Versión server-side (firebase-admin) de obtenerProductoPorId().
+ */
+export async function getProductoPorIdServer(id: string): Promise<any | null> {
+  const doc = await db.collection(COLLECTION).doc(id).get();
+  if (!doc.exists) return null;
+  return sanitize(normalizeProducto(doc));
+}
+
+/**
  * Versión server-side (firebase-admin) de obtenerProductoPorSlug().
  * Firestore no puede consultar el nombre normalizado, así que se
  * escanea la colección y se compara en memoria (igual que la versión cliente).
