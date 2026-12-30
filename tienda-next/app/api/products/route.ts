@@ -86,7 +86,8 @@ export async function GET(request: Request) {
         "X-RateLimit-Limit": "100",
         "X-RateLimit-Remaining": rateLimit.remaining.toString(),
         "X-RateLimit-Backend": rateLimit.backend || "unknown",
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        // no-store: evitar que la CDN cachee y bypasee el rate limit
+        "Cache-Control": "no-store",
       },
     });
   } catch (error) {
