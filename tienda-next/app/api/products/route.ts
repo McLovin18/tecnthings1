@@ -32,6 +32,7 @@ export async function GET(request: Request) {
             "Retry-After": rateLimit.retryAfter?.toString() || "60",
             "X-RateLimit-Limit": "100",
             "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Backend": rateLimit.backend || "unknown",
           },
         }
       );
@@ -84,6 +85,7 @@ export async function GET(request: Request) {
       headers: {
         "X-RateLimit-Limit": "100",
         "X-RateLimit-Remaining": rateLimit.remaining.toString(),
+        "X-RateLimit-Backend": rateLimit.backend || "unknown",
         "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
       },
     });

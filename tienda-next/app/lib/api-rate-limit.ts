@@ -10,6 +10,7 @@ interface ApiRateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfter?: number;
+  backend?: "redis" | "memory";
 }
 
 /**
@@ -76,17 +77,20 @@ export async function checkApiRateLimit(
           allowed: false,
           remaining: 0,
           retryAfter: ttl,
+          backend: "redis",
         };
       }
 
       return {
         allowed: true,
         remaining: maxRequests - count,
+        backend: "redis",
       };
     }
-  } catch (err) {
+    console.warn("[api-rate-limit] UPSTASH env vars no definidas, usando memoria");
+  } catch (err: any) {
     // Fallback a memoria local si Redis falla
-    console.warn("[api-rate-limit] Redis no disponible, usando memoria local");
+    console.warn("[api-rate-limit] Redis falló, usando memoria local:", err?.message);
   }
 
   // Fallback: Rate limiting en memoria
@@ -101,6 +105,7 @@ export async function checkApiRateLimit(
     return {
       allowed: true,
       remaining: maxRequests - 1,
+      backend: "memory",
     };
   }
 
@@ -110,6 +115,7 @@ export async function checkApiRateLimit(
       allowed: false,
       remaining: 0,
       retryAfter,
+      backend: "memory",
     };
   }
 
@@ -117,6 +123,7 @@ export async function checkApiRateLimit(
   return {
     allowed: true,
     remaining: maxRequests - existing.count,
+    backend: "memory",
   };
 }
 
