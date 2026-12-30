@@ -15,9 +15,25 @@ export async function GET(request: Request) {
   try {
     const userAgent = request.headers.get("user-agent") || "";
 
-    // Rate limiting: 100 requests por minuto por IP (excluyendo bots)
+    // Parsear parámetros PRIMERO para calcular el costo en lecturas
+    const { searchParams } = new URL(request.url);
+    const rawLimit = parseInt(searchParams.get("limit") || "50");
+    // Tope duro: nadie puede pedir más de 100 docs por request
+    const limit = Math.min(Math.max(isNaN(rawLimit) ? 50 : rawLimit, 1), 100);
+
     const ip = getClientIp(request);
-    const rateLimit = await checkApiRateLimit(ip, 100, 60000, userAgent);
+
+    // Doble rate limit:
+    //  - max 60 requests/min por IP
+    //  - max ~3000 docs leídos/min por IP (cada request cuesta `limit` docs)
+    // Peor caso por IP: ~3000 lecturas/min (vs ~66K sin límite de costo)
+    const rateLimit = await checkApiRateLimit(ip, {
+      maxRequests: 60,
+      maxCost: 3000,
+      windowMs: 60000,
+      userAgent,
+      cost: limit,
+    });
 
     if (!rateLimit.allowed) {
       return NextResponse.json(
@@ -30,8 +46,9 @@ export async function GET(request: Request) {
           status: 429,
           headers: {
             "Retry-After": rateLimit.retryAfter?.toString() || "60",
-            "X-RateLimit-Limit": "100",
+            "X-RateLimit-Limit": "60",
             "X-RateLimit-Remaining": "0",
+            "X-RateLimit-Remaining-Cost": "0",
             "X-RateLimit-Backend": rateLimit.backend || "unknown",
           },
         }
@@ -39,8 +56,6 @@ export async function GET(request: Request) {
     }
 
     // Obtener parámetros de consulta
-    const { searchParams } = new URL(request.url);
-    const limit = parseInt(searchParams.get("limit") || "50");
     const categoria = searchParams.get("categoria");
     const subcategoria = searchParams.get("subcategoria");
     const subsubcategoria = searchParams.get("subsubcategoria");
@@ -83,8 +98,10 @@ export async function GET(request: Request) {
 
     return NextResponse.json(productos, {
       headers: {
-        "X-RateLimit-Limit": "100",
+        "X-RateLimit-Limit": "60",
+        "X-RateLimit-MaxCost": "3000",
         "X-RateLimit-Remaining": rateLimit.remaining.toString(),
+        "X-RateLimit-Remaining-Cost": (rateLimit.remainingCost ?? 0).toString(),
         "X-RateLimit-Backend": rateLimit.backend || "unknown",
         // no-store: evitar que la CDN cachee y bypasee el rate limit
         "Cache-Control": "no-store",

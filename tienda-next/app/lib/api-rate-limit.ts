@@ -1,59 +1,77 @@
 /**
  * Rate Limiting para APIs públicas (productos, etc.)
  * Protege contra ataques de scripts que consumen lecturas de Firebase
+ *
+ * Doble límite:
+ *  - maxRequests: requests por minuto por IP
+ *  - maxCost: documentos estimados leídos por minuto por IP
  */
 
 // In-memory rate limiting (fallback si Redis no está disponible)
-const ipRequests = new Map<string, { count: number; resetTime: number }>();
+const ipRequests = new Map<string, { count: number; cost: number; resetTime: number }>();
 
 interface ApiRateLimitResult {
   allowed: boolean;
   remaining: number;
+  remainingCost?: number;
   retryAfter?: number;
   backend?: "redis" | "memory";
 }
 
+interface RateLimitOptions {
+  maxRequests?: number;   // requests por ventana (default: 60)
+  maxCost?: number;       // docs estimados por ventana (default: 3000)
+  windowMs?: number;      // ventana en ms (default: 60000)
+  userAgent?: string;
+  cost?: number;          // costo de ESTA request (docs que va a leer)
+}
+
+const BOT_PATTERNS = [
+  /googlebot/i,
+  /bingbot/i,
+  /slurp/i, // Yahoo
+  /duckduckbot/i,
+  /baiduspider/i,
+  /yandexbot/i,
+  /facebookexternalhit/i, // Facebook crawler
+  /twitterbot/i,
+  /linkedinbot/i,
+  /whatsapp/i,
+];
+
+function isSearchBot(userAgent?: string): boolean {
+  if (!userAgent) return false;
+  return BOT_PATTERNS.some((pattern) => pattern.test(userAgent));
+}
+
 /**
- * Rate limiting simple basado en IP para APIs públicas
- * @param ip - Dirección IP del cliente
- * @param maxRequests - Máximo de solicitudes permitidas (default: 100)
- * @param windowMs - Ventana de tiempo en milisegundos (default: 60000 = 1 minuto)
- * @param userAgent - User-Agent para identificar bots (Googlebot, etc.)
+ * Rate limiting basado en IP con límite de costo (docs leídos)
  */
 export async function checkApiRateLimit(
   ip: string,
-  maxRequests: number = 100,
-  windowMs: number = 60000,
-  userAgent?: string
+  options: RateLimitOptions = {}
 ): Promise<ApiRateLimitResult> {
+  const {
+    maxRequests = 60,
+    maxCost = 3000,
+    windowMs = 60000,
+    userAgent,
+    cost = 1,
+  } = options;
+
   const now = Date.now();
   const normalizedIp = ip.split(":")[0].trim() || "unknown";
 
   // Excluir bots de búsqueda (Googlebot, Bingbot, etc.)
-  if (userAgent) {
-    const botPatterns = [
-      /googlebot/i,
-      /bingbot/i,
-      /slurp/i, // Yahoo
-      /duckduckbot/i,
-      /baiduspider/i,
-      /yandexbot/i,
-      /facebookexternalhit/i, // Facebook crawler
-      /twitterbot/i,
-      /linkedinbot/i,
-      /whatsapp/i,
-    ];
-
-    for (const pattern of botPatterns) {
-      if (pattern.test(userAgent)) {
-        // Permitir sin rate limiting
-        return {
-          allowed: true,
-          remaining: maxRequests,
-        };
-      }
-    }
+  if (isSearchBot(userAgent)) {
+    return {
+      allowed: true,
+      remaining: maxRequests,
+      remainingCost: maxCost,
+    };
   }
+
+  const windowSec = Math.ceil(windowMs / 1000);
 
   // Intentar usar Redis si está disponible
   try {
@@ -63,33 +81,42 @@ export async function checkApiRateLimit(
 
     if (url && token) {
       const redis = new Redis({ url, token });
-      const key = `api:ratelimit:${normalizedIp}`;
+      const reqKey = `api:rl:req:${normalizedIp}`;
+      const costKey = `api:rl:cost:${normalizedIp}`;
 
-      const count = await redis.incr(key);
+      // INCR + INCRBY atómicos
+      const [reqCount, costCount] = await Promise.all([
+        redis.incr(reqKey),
+        redis.incrby(costKey, cost),
+      ]);
 
-      if (count === 1) {
-        await redis.expire(key, Math.ceil(windowMs / 1000));
+      if (reqCount === 1) {
+        await Promise.all([
+          redis.expire(reqKey, windowSec),
+          redis.expire(costKey, windowSec),
+        ]);
       }
 
-      if (count > maxRequests) {
-        const ttl = await redis.ttl(key);
+      if (reqCount > maxRequests || costCount > maxCost) {
+        const ttl = await redis.ttl(reqKey);
         return {
           allowed: false,
           remaining: 0,
-          retryAfter: ttl,
+          remainingCost: 0,
+          retryAfter: ttl > 0 ? ttl : windowSec,
           backend: "redis",
         };
       }
 
       return {
         allowed: true,
-        remaining: maxRequests - count,
+        remaining: maxRequests - reqCount,
+        remainingCost: maxCost - costCount,
         backend: "redis",
       };
     }
     console.warn("[api-rate-limit] UPSTASH env vars no definidas, usando memoria");
   } catch (err: any) {
-    // Fallback a memoria local si Redis falla
     console.warn("[api-rate-limit] Redis falló, usando memoria local:", err?.message);
   }
 
@@ -97,63 +124,45 @@ export async function checkApiRateLimit(
   const existing = ipRequests.get(normalizedIp);
 
   if (!existing || now > existing.resetTime) {
-    // Nueva ventana
     ipRequests.set(normalizedIp, {
       count: 1,
+      cost,
       resetTime: now + windowMs,
     });
     return {
       allowed: true,
       remaining: maxRequests - 1,
-      backend: "memory",
-    };
-  }
-
-  if (existing.count >= maxRequests) {
-    const retryAfter = Math.ceil((existing.resetTime - now) / 1000);
-    return {
-      allowed: false,
-      remaining: 0,
-      retryAfter,
+      remainingCost: maxCost - cost,
       backend: "memory",
     };
   }
 
   existing.count++;
+  existing.cost += cost;
+
+  if (existing.count > maxRequests || existing.cost > maxCost) {
+    const retryAfter = Math.ceil((existing.resetTime - now) / 1000);
+    return {
+      allowed: false,
+      remaining: 0,
+      remainingCost: 0,
+      retryAfter,
+      backend: "memory",
+    };
+  }
+
   return {
     allowed: true,
     remaining: maxRequests - existing.count,
+    remainingCost: maxCost - existing.cost,
     backend: "memory",
   };
-}
-
-/**
- * Rate limiting más estricto para endpoints sensibles
- * @param ip - Dirección IP del cliente
- * @param action - Tipo de acción (search, products, etc.)
- * @param userAgent - User-Agent para identificar bots
- */
-export async function checkStrictApiRateLimit(
-  ip: string,
-  action: string = "default",
-  userAgent?: string
-): Promise<ApiRateLimitResult> {
-  // Límites más agresivos para endpoints que pueden ser abusados
-  const limits: Record<string, { max: number; window: number }> = {
-    default: { max: 100, window: 60000 }, // 100 req/min
-    search: { max: 30, window: 60000 }, // 30 req/min
-    products: { max: 50, window: 60000 }, // 50 req/min
-  };
-
-  const config = limits[action] || limits.default;
-  return checkApiRateLimit(ip, config.max, config.window, userAgent);
 }
 
 /**
  * Obtener IP del cliente desde la request
  */
 export function getClientIp(request: Request): string {
-  // Headers comunes donde puede estar la IP real
   const headers = request.headers;
   const ip =
     headers.get("x-forwarded-for")?.split(",")[0].trim() ||
