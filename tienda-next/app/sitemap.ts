@@ -3,6 +3,10 @@ import { createProductSlugWithoutId, generateCategorySlug, createCategorySlug } 
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://tecnothings.com';
 
+// Cachear el sitemap 1 hora: sin esto, cada request de crawler dispara
+// ~700+ lecturas a Firestore (productos + blogs + categorías).
+export const revalidate = 3600;
+
 function toValidDate(value: unknown): Date {
   if (value && typeof value === 'object' && 'toDate' in value && typeof value.toDate === 'function') {
     value = value.toDate();

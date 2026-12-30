@@ -45,17 +45,50 @@ export async function getProductoPorIdServer(id: string): Promise<any | null> {
   return sanitize(normalizeProducto(doc));
 }
 
+// Cache en memoria del mapa slug -> id para evitar escanear toda la colección
+// en cada lookup de producto por slug. Se refresca cada 5 minutos por instancia.
+const SLUG_CACHE_TTL_MS = 5 * 60 * 1000;
+let slugIdCache: { map: Map<string, string>; expiresAt: number } | null = null;
+
+async function getSlugIdMap(): Promise<Map<string, string>> {
+  const now = Date.now();
+  if (slugIdCache && slugIdCache.expiresAt > now) return slugIdCache.map;
+
+  const snapshot = await db.collection(COLLECTION).select("nombre").get();
+  const map = new Map<string, string>();
+  for (const doc of snapshot.docs) {
+    const nombre = doc.data()?.nombre;
+    if (!nombre) continue;
+    const slug = generateProductSlug(nombre);
+    if (slug && !map.has(slug)) map.set(slug, doc.id);
+  }
+  slugIdCache = { map, expiresAt: now + SLUG_CACHE_TTL_MS };
+  return map;
+}
+
 /**
  * Versión server-side (firebase-admin) de obtenerProductoPorSlug().
- * Firestore no puede consultar el nombre normalizado, así que se
- * escanea la colección y se compara en memoria (igual que la versión cliente).
+ * 1) Intenta el campo `slug` indexado (1 lectura, disponible tras backfill).
+ * 2) Fallback: mapa slug->id cacheado + fetch por id (~666 lecturas cada 5 min
+ *    por instancia en vez de por request).
  */
 export async function getProductoPorSlugServer(slug: string): Promise<any | null> {
-  const snapshot = await db.collection(COLLECTION).get();
-  const producto = snapshot.docs
-    .map(normalizeProducto)
-    .find((p) => p.nombre && generateProductSlug(p.nombre) === slug);
-  return producto ? sanitize(producto) : null;
+  const bySlug = await db
+    .collection(COLLECTION)
+    .where("slug", "==", slug)
+    .limit(1)
+    .get();
+  if (!bySlug.empty) {
+    return sanitize(normalizeProducto(bySlug.docs[0]));
+  }
+
+  const map = await getSlugIdMap();
+  const id = map.get(slug);
+  if (!id) return null;
+
+  const doc = await db.collection(COLLECTION).doc(id).get();
+  if (!doc.exists) return null;
+  return sanitize(normalizeProducto(doc));
 }
 
 export async function getProductosPorCategoriaServer(

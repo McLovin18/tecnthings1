@@ -91,6 +91,7 @@ export async function obtenerProductosPorSubsubcategoria(subsubcategoria, subcat
   return productos;
 }
 import { db } from "./firebase";
+import { generateProductSlug } from "./slug";
 import {
   collection,
   addDoc,
@@ -129,6 +130,7 @@ export async function crearProducto(producto: Producto): Promise<Producto> {
   // Agregar campo de fecha de creación (timestamp en ms para ordenamiento)
   const productoConFecha = {
     ...cleanProducto,
+    ...(producto.nombre ? { slug: generateProductSlug(String(producto.nombre)) } : {}),
     createdAt: Date.now(),
     fechaCreacion: serverTimestamp(),
   };
@@ -232,7 +234,11 @@ export async function obtenerProductoPorSlug(slug: string): Promise<Producto | n
 
 // Actualizar producto
 export async function actualizarProducto(id: string, data: Partial<Producto>): Promise<void> {
-  await updateDoc(doc(db, COLLECTION, id), cleanUndefinedDeep(data));
+  const clean = cleanUndefinedDeep(data);
+  if (data.nombre) {
+    (clean as any).slug = generateProductSlug(String(data.nombre));
+  }
+  await updateDoc(doc(db, COLLECTION, id), clean);
 }
 
 // Eliminar producto

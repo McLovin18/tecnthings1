@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import admin from "../../../lib/firebase-admin";
+import { createProductSlugWithoutId } from "../../../lib/slug";
 
 export async function POST(req: Request) {
   try {
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
       case "create": {
         const productData = {
           ...data,
+          ...(data?.nombre ? { slug: createProductSlugWithoutId(String(data.nombre)) } : {}),
           createdAt: admin.firestore.Timestamp.now(),
           fechaCreacion: admin.firestore.Timestamp.now(),
         };
@@ -51,6 +53,7 @@ export async function POST(req: Request) {
         }
         await collection.doc(id).update({
           ...data,
+          ...(data?.nombre ? { slug: createProductSlugWithoutId(String(data.nombre)) } : {}),
           updatedAt: admin.firestore.Timestamp.now(),
         });
 
@@ -62,7 +65,6 @@ export async function POST(req: Request) {
 
         // Si el producto tiene nombre, revalidar su página individual
         if (data.nombre) {
-          const { createProductSlugWithoutId } = await import("../../../lib/slug");
           const slug = createProductSlugWithoutId(data.nombre);
           revalidatePath(`/${slug}`);
         }
