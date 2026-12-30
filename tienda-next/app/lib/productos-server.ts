@@ -28,9 +28,10 @@ function filtrarStock(productos: any[], incluirSinStock = false) {
 
 /**
  * Versión server-side (firebase-admin) de obtenerProductos().
+ * @param maxResults - Límite máximo de productos a retornar (default: 50)
  */
-export async function getProductosServer(incluirSinStock = false): Promise<any[]> {
-  const snapshot = await db.collection(COLLECTION).get();
+export async function getProductosServer(incluirSinStock = false, maxResults = 50): Promise<any[]> {
+  const snapshot = await db.collection(COLLECTION).limit(maxResults).get();
   const productos = filtrarStock(snapshot.docs.map(normalizeProducto), incluirSinStock);
   return sanitize(productos);
 }
@@ -51,11 +52,13 @@ export async function getProductoPorSlugServer(slug: string): Promise<any | null
 export async function getProductosPorCategoriaServer(
   categoria: string,
   excludeId: string | null = null,
-  incluirSinStock = false
+  incluirSinStock = false,
+  maxResults = 50
 ): Promise<any[]> {
   const snapshot = await db
     .collection(COLLECTION)
     .where("categoria", "==", categoria)
+    .limit(maxResults)
     .get();
   let productos = filtrarStock(snapshot.docs.map(normalizeProducto), incluirSinStock);
   if (excludeId) productos = productos.filter((p) => p.id !== excludeId);
@@ -66,12 +69,14 @@ export async function getProductosPorSubcategoriaServer(
   subcategoria: string,
   categoria: string,
   excludeId: string | null = null,
-  incluirSinStock = false
+  incluirSinStock = false,
+  maxResults = 50
 ): Promise<any[]> {
   const snapshot = await db
     .collection(COLLECTION)
     .where("subcategoria", "==", subcategoria)
     .where("categoria", "==", categoria)
+    .limit(maxResults)
     .get();
   let productos = filtrarStock(snapshot.docs.map(normalizeProducto), incluirSinStock);
   if (excludeId) productos = productos.filter((p) => p.id !== excludeId);
@@ -83,13 +88,15 @@ export async function getProductosPorSubsubcategoriaServer(
   subcategoria: string,
   categoria: string,
   excludeId: string | null = null,
-  incluirSinStock = false
+  incluirSinStock = false,
+  maxResults = 50
 ): Promise<any[]> {
   const snapshot = await db
     .collection(COLLECTION)
     .where("subsubcategoria", "==", subsubcategoria)
     .where("subcategoria", "==", subcategoria)
     .where("categoria", "==", categoria)
+    .limit(maxResults)
     .get();
   let productos = filtrarStock(snapshot.docs.map(normalizeProducto), incluirSinStock);
   if (excludeId) productos = productos.filter((p) => p.id !== excludeId);

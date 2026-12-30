@@ -19,18 +19,20 @@ export interface Producto {
 
 // Obtener productos por subcategoría (usando los campos reales de Firestore)
 // Si opts.incluirSinStock es true, no filtra por stock (solo para admin/inventario)
-export async function obtenerProductosPorSubcategoria(subcategoria, categoria, excludeId = null, opts = {}) {
+// @param maxResults - Límite máximo de productos a retornar (default: 50)
+export async function obtenerProductosPorSubcategoria(subcategoria, categoria, excludeId = null, opts = {}, maxResults = 50) {
   // Filtra por subcategoria y categoria
   const q = query(
     collection(db, COLLECTION),
     where("subcategoria", "==", subcategoria),
-    where("categoria", "==", categoria)
+    where("categoria", "==", categoria),
+    limit(maxResults)
   );
   const snapshot = await getDocs(q);
   let productos = snapshot.docs.map(doc => {
     const data = doc.data();
     const producto = { id: doc.id, ...data };
-    
+
     // Normalizar createdAt
     if (!producto.createdAt) {
       if (data.fechaCreacion && typeof data.fechaCreacion.toMillis === 'function') {
@@ -41,10 +43,10 @@ export async function obtenerProductosPorSubcategoria(subcategoria, categoria, e
         producto.createdAt = 0;
       }
     }
-    
+
     return producto;
   });
-  
+
   if (!opts.incluirSinStock) {
     productos = productos.filter(p => typeof p.stock !== "number" || p.stock > 0);
   }
@@ -53,19 +55,21 @@ export async function obtenerProductosPorSubcategoria(subcategoria, categoria, e
 }
 
 // Obtener productos por subsubcategoría (último nivel, usando los campos reales de Firestore)
-export async function obtenerProductosPorSubsubcategoria(subsubcategoria, subcategoria, categoria, excludeId = null, opts = {}) {
+// @param maxResults - Límite máximo de productos a retornar (default: 50)
+export async function obtenerProductosPorSubsubcategoria(subsubcategoria, subcategoria, categoria, excludeId = null, opts = {}, maxResults = 50) {
   // Filtra por subsubcategoria, subcategoria y categoria
   const q = query(
     collection(db, COLLECTION),
     where("subsubcategoria", "==", subsubcategoria),
     where("subcategoria", "==", subcategoria),
-    where("categoria", "==", categoria)
+    where("categoria", "==", categoria),
+    limit(maxResults)
   );
   const snapshot = await getDocs(q);
   let productos = snapshot.docs.map(doc => {
     const data = doc.data();
     const producto = { id: doc.id, ...data };
-    
+
     // Normalizar createdAt
     if (!producto.createdAt) {
       if (data.fechaCreacion && typeof data.fechaCreacion.toMillis === 'function') {
@@ -76,10 +80,10 @@ export async function obtenerProductosPorSubsubcategoria(subsubcategoria, subcat
         producto.createdAt = 0;
       }
     }
-    
+
     return producto;
   });
-  
+
   if (!opts.incluirSinStock) {
     productos = productos.filter(p => typeof p.stock !== "number" || p.stock > 0);
   }
@@ -97,7 +101,8 @@ import {
   deleteDoc,
   query,
   where,
-  onSnapshot
+  onSnapshot,
+  limit
 } from "firebase/firestore";
 
 const COLLECTION = "productos";
@@ -133,12 +138,14 @@ export async function crearProducto(producto: Producto): Promise<Producto> {
 
 // Obtener todos los productos
 // Si opts.incluirSinStock es true, no filtra por stock (solo para admin/inventario)
-export async function obtenerProductos(opts = {}) {
-  const snapshot = await getDocs(collection(db, COLLECTION));
+// @param maxResults - Límite máximo de productos a retornar (default: 50)
+export async function obtenerProductos(opts = {}, maxResults = 50) {
+  const q = query(collection(db, COLLECTION), limit(maxResults));
+  const snapshot = await getDocs(q);
   let productos = snapshot.docs.map(doc => {
     const data = doc.data();
     const producto = { id: doc.id, ...data };
-    
+
     // Normalizar createdAt: si no existe, intentar usar fechaCreacion o asignar 0
     if (!producto.createdAt) {
       if (data.fechaCreacion && typeof data.fechaCreacion.toMillis === 'function') {
@@ -151,10 +158,10 @@ export async function obtenerProductos(opts = {}) {
         producto.createdAt = 0;
       }
     }
-    
+
     return producto;
   });
-  
+
   if (!opts.incluirSinStock) {
     productos = productos.filter(p => typeof p.stock !== "number" || p.stock > 0);
   }
@@ -163,13 +170,14 @@ export async function obtenerProductos(opts = {}) {
 
 // Obtener productos por categoría (usando el campo real de Firestore)
 // Si opts.incluirSinStock es true, no filtra por stock (solo para admin/inventario)
-export async function obtenerProductosPorCategoria(categoria, excludeId = null, opts = {}) {
-  const q = query(collection(db, COLLECTION), where("categoria", "==", categoria));
+// @param maxResults - Límite máximo de productos a retornar (default: 50)
+export async function obtenerProductosPorCategoria(categoria, excludeId = null, opts = {}, maxResults = 50) {
+  const q = query(collection(db, COLLECTION), where("categoria", "==", categoria), limit(maxResults));
   const snapshot = await getDocs(q);
   let productos = snapshot.docs.map(doc => {
     const data = doc.data();
     const producto = { id: doc.id, ...data };
-    
+
     // Normalizar createdAt: si no existe, intentar usar fechaCreacion o asignar 0
     if (!producto.createdAt) {
       if (data.fechaCreacion && typeof data.fechaCreacion.toMillis === 'function') {
@@ -182,10 +190,10 @@ export async function obtenerProductosPorCategoria(categoria, excludeId = null, 
         producto.createdAt = 0;
       }
     }
-    
+
     return producto;
   });
-  
+
   if (!opts.incluirSinStock) {
     productos = productos.filter(p => typeof p.stock !== "number" || p.stock > 0);
   }
@@ -233,13 +241,14 @@ export async function eliminarProducto(id: string): Promise<void> {
 }
 
 // Obtener productos destacados
-export async function obtenerProductosDestacados(opts = {}) {
-  const q = query(collection(db, COLLECTION), where("destacado", "==", true));
+// @param maxResults - Límite máximo de productos a retornar (default: 12)
+export async function obtenerProductosDestacados(opts = {}, maxResults = 12) {
+  const q = query(collection(db, COLLECTION), where("destacado", "==", true), limit(maxResults));
   const snapshot = await getDocs(q);
   let productos = snapshot.docs.map(doc => {
     const data = doc.data();
     const producto = { id: doc.id, ...data };
-    
+
     // Normalizar createdAt
     if (!producto.createdAt) {
       if (data.fechaCreacion && typeof data.fechaCreacion.toMillis === 'function') {
@@ -250,10 +259,10 @@ export async function obtenerProductosDestacados(opts = {}) {
         producto.createdAt = 0;
       }
     }
-    
+
     return producto;
   });
-  
+
   if (!opts.incluirSinStock) {
     productos = productos.filter(p => typeof p.stock !== "number" || p.stock > 0);
   }
@@ -261,17 +270,19 @@ export async function obtenerProductosDestacados(opts = {}) {
 }
 
 // Escuchar cambios en tiempo real de productos destacados
+// @param maxResults - Límite máximo de productos a escuchar (default: 12)
 export function onProductosDestacadosChange(
   callback: (productos: Producto[]) => void,
-  opts = {}
+  opts = {},
+  maxResults = 12
 ) {
-  const q = query(collection(db, COLLECTION), where("destacado", "==", true));
-  
+  const q = query(collection(db, COLLECTION), where("destacado", "==", true), limit(maxResults));
+
   return onSnapshot(q, (snapshot) => {
     let productos = snapshot.docs.map(doc => {
       const data = doc.data();
       const producto = { id: doc.id, ...data };
-      
+
       // Normalizar createdAt
       if (!producto.createdAt) {
         if (data.fechaCreacion && typeof data.fechaCreacion.toMillis === 'function') {
@@ -282,14 +293,14 @@ export function onProductosDestacadosChange(
           producto.createdAt = 0;
         }
       }
-      
+
       return producto;
     });
-    
+
     if (!opts.incluirSinStock) {
       productos = productos.filter(p => typeof p.stock !== "number" || p.stock > 0);
     }
-    
+
     callback(productos);
   });
 }

@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import ProductoCard from "../components/ProductoCard";
 import { Loading3DIcon } from "../components/Loading3DIcon";
-import { obtenerProductos } from "../lib/productos-db";
+import { fetchProductos } from "../lib/productos-api";
 import { productMatches } from "../lib/search-utils";
 
 export default function SearchResultsPage() {
@@ -27,7 +27,7 @@ export default function SearchResultsPage() {
   useEffect(() => {
     async function fetchProductos() {
       setLoading(true);
-      const prods = await obtenerProductos();
+      const prods = await fetchProductos({}, 100);
       setProductos(prods);
       setLoading(false);
       const marcasUnicas = Array.from(new Set(prods.map(p => p.marca).filter(Boolean)));

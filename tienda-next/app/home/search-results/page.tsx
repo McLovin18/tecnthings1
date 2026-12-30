@@ -3,7 +3,7 @@ import CategoriesBar from "../../components/CategoriesBar";
 import ProductoCard from "../../components/ProductoCard";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { obtenerProductos } from "../../lib/productos-db";
+import { fetchProductos } from "../../lib/productos-api";
 import { productMatches } from "../../lib/search-utils";
 
 export default function SearchResultsPage() {
@@ -15,7 +15,7 @@ export default function SearchResultsPage() {
   const query = searchParams?.get("query") || "";
 
   useEffect(() => {
-    obtenerProductos().then(prods => {
+    fetchProductos({}, 100).then(prods => {
       setProductos(prods);
       // Extraer marcas únicas
       const marcasUnicas = Array.from(new Set(prods.map(p => p.marca).filter(Boolean)));

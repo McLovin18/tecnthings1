@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { getProductosServer } from "../lib/productos-server";
 import ProductsPageClient from "../components/ProductsPageClient";
 
@@ -22,9 +23,29 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+// Detectar si es un bot de búsqueda (Googlebot, Bingbot, etc.)
+function isSearchBot(userAgent: string): boolean {
+  const botPatterns = [
+    /googlebot/i,
+    /bingbot/i,
+    /slurp/i,
+    /duckduckbot/i,
+    /baiduspider/i,
+    /yandexbot/i,
+  ];
+  return botPatterns.some((pattern) => pattern.test(userAgent));
+}
+
 export default async function ProductsPage() {
-  // Fetch todos los productos en el servidor (firebase-admin) para SSR
-  const productos = await getProductosServer();
+  const headersList = await headers();
+  const userAgent = headersList.get("user-agent") || "";
+
+  // Si es un bot de búsqueda, cargar todos los productos para SEO
+  // Si es usuario normal, limitar a 100 para reducir consumo
+  const isBot = isSearchBot(userAgent);
+  const limit = isBot ? 1000 : 100; // Bots: 1000, Usuarios: 100
+
+  const productos = await getProductosServer(false, limit);
 
   return <ProductsPageClient initialProductos={productos} />;
 }

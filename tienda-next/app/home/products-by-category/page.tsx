@@ -2,8 +2,13 @@
 import { useSearchParams } from "next/navigation";
 import ProductoCard from "../../components/ProductoCard";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import type { Producto } from "../../lib/productos-db";
-import { obtenerProductos, obtenerProductosPorCategoria, obtenerProductosPorSubcategoria, obtenerProductosPorSubsubcategoria } from "../../lib/productos-db";
+import type { Producto } from "../../lib/productos-api";
+import {
+  fetchProductos,
+  fetchProductosPorCategoria,
+  fetchProductosPorSubcategoria,
+  fetchProductosPorSubsubcategoria,
+} from "../../lib/productos-api";
 import { obtenerCategorias } from "../../lib/categorias-db";
 
 export default function ProductsByCategoryPage() {
@@ -27,13 +32,13 @@ export default function ProductsByCategoryPage() {
       setLoading(true);
       let prods = [];
       if (subsubcategoria && subcategoria && categoria) {
-        prods = await obtenerProductosPorSubsubcategoria(subsubcategoria, subcategoria, categoria);
+        prods = await fetchProductosPorSubsubcategoria(subsubcategoria, subcategoria, categoria, null, {}, 100);
       } else if (subcategoria && categoria) {
-        prods = await obtenerProductosPorSubcategoria(subcategoria, categoria);
+        prods = await fetchProductosPorSubcategoria(subcategoria, categoria, null, {}, 100);
       } else if (categoria) {
-        prods = await obtenerProductosPorCategoria(categoria);
+        prods = await fetchProductosPorCategoria(categoria, null, {}, 100);
       } else {
-        prods = await obtenerProductos();
+        prods = await fetchProductos({}, 100);
       }
       setProductos(prods);
       setLoading(false);

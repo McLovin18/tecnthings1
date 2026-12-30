@@ -1,8 +1,13 @@
 "use client";
 import ProductoCard from "../../../components/ProductoCard";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import type { Producto } from "../../../lib/productos-db";
-import { obtenerProductos, obtenerProductosPorCategoria, obtenerProductosPorSubcategoria, obtenerProductosPorSubsubcategoria } from "../../../lib/productos-db";
+import type { Producto } from "../../../lib/productos-api";
+import {
+  fetchProductos,
+  fetchProductosPorCategoria,
+  fetchProductosPorSubcategoria,
+  fetchProductosPorSubsubcategoria,
+} from "../../../lib/productos-api";
 import { obtenerCategorias } from "../../../lib/categorias-db";
 import { parseCategorySlug } from "../../../lib/slug";
 
@@ -111,13 +116,13 @@ export default function ProductsByCategorySlugPage({ params }: { params: Promise
       setLoading(true);
       let prods = [];
       if (subsubcategoriaId && subcategoriaId && categoriaId) {
-        prods = await obtenerProductosPorSubsubcategoria(subsubcategoriaId, subcategoriaId, categoriaId);
+        prods = await fetchProductosPorSubsubcategoria(subsubcategoriaId, subcategoriaId, categoriaId, null, {}, 100);
       } else if (subcategoriaId && categoriaId) {
-        prods = await obtenerProductosPorSubcategoria(subcategoriaId, categoriaId);
+        prods = await fetchProductosPorSubcategoria(subcategoriaId, categoriaId, null, {}, 100);
       } else if (categoriaId) {
-        prods = await obtenerProductosPorCategoria(categoriaId);
+        prods = await fetchProductosPorCategoria(categoriaId, null, {}, 100);
       } else {
-        prods = await obtenerProductos();
+        prods = await fetchProductos({}, 100);
       }
       setProductos(prods);
       setLoading(false);

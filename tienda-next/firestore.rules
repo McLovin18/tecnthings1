@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-  
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -9,7 +9,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && request.auth.token.admin == true;
     }
-    
+
     match /admin/{document=**} {
       allow read, write: if request.auth != null && request.auth.token.admin == true;
     }
@@ -19,7 +19,10 @@ service cloud.firestore {
     }
 
     match /productos/{productId} {
-      allow read: if true;
+      // BLOQUEAR lectura desde el cliente - todas las consultas ahora pasan por API routes
+      // Esto previene ataques de scripts que conectan directamente a Firebase
+      // Solo el servidor (firebase-admin) puede leer
+      allow read: if false;
       // Solo admin puede escribir (modificar stock, nombre, etc)
       allow write: if isAdmin();
     }

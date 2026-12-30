@@ -3,7 +3,7 @@ import { useSearchParams } from "next/navigation";
 import ProductoCard from "./ProductoCard";
 import ProductoCardSkeleton from "./ProductoCardSkeleton";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import type { Producto } from "../lib/productos-db";
+import type { Producto } from "../lib/productos-api";
 
 interface ProductsPageClientProps {
   initialProductos: Producto[];

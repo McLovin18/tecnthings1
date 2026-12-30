@@ -2,7 +2,7 @@
 import ProductoCard from "../components/ProductoCard";
 import BottomBarPublic from "../components/BottomBarPublic";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import type { Producto } from "../lib/productos-db";
+import type { Producto } from "../lib/productos-api";
 import { parseCategorySlug } from "../lib/slug";
 
 interface CategoryPageClientProps {

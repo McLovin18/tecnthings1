@@ -45,14 +45,14 @@ export default function AdminInventario() {
   useEffect(() => {
     async function fetchProductos() {
       setLoading(true);
-      const prods = await obtenerProductos({ incluirSinStock: true });
+      const prods = await obtenerProductos({ incluirSinStock: true }, 500);
       setProductos(prods);
       setLoading(false);
     }
-    
+
     // Crear bodega default si no existe
     crearBodegaDefault().catch(err => console.error("Error creando bodega default:", err));
-    
+
     fetchProductos();
   }, []);
 
@@ -195,7 +195,7 @@ export default function AdminInventario() {
                 className="flex-1 border border-slate-400 text-slate-700 font-semibold py-2 rounded-lg hover:bg-slate-100 transition"
                 onClick={async () => {
                   setLoading(true);
-                  const prods = await obtenerProductos({ incluirSinStock: true });
+                  const prods = await obtenerProductos({ incluirSinStock: true }, 500);
                   setProductos(prods);
                   setLoading(false);
                 }}
@@ -249,7 +249,7 @@ export default function AdminInventario() {
                       data: { ...data, destacado: false },
                     });
                   }
-                  const prods = await obtenerProductos({ incluirSinStock: true });
+                  const prods = await obtenerProductos({ incluirSinStock: true }, 500);
                   setProductos(prods);
                   setShowForm(false);
                   setEditData(null);
@@ -304,7 +304,7 @@ export default function AdminInventario() {
                                     action: "toggle_destacado",
                                     id: p.id,
                                   });
-                                  const prods = await obtenerProductos({ incluirSinStock: true });
+                                  const prods = await obtenerProductos({ incluirSinStock: true }, 500);
                                   setProductos(prods);
                                 } catch (error) {
                                   console.error("Error actualizando destacado:", error);
@@ -335,7 +335,7 @@ export default function AdminInventario() {
                                       action: "delete",
                                       id: p.id,
                                     });
-                                    const prods = await obtenerProductos({ incluirSinStock: true });
+                                    const prods = await obtenerProductos({ incluirSinStock: true }, 500);
                                     setProductos(prods);
                                   } catch (error) {
                                     console.error("Error eliminando producto:", error);

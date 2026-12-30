@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import ProductoCard from "../components/ProductoCard";
-import { obtenerProductosDestacados, onProductosDestacadosChange } from "../lib/productos-db";
+import { fetchProductosDestacados, onProductosDestacadosChange } from "../lib/productos-api";
 import { Loading3DIcon } from "../components/Loading3DIcon";
 import { getCurrentUser } from "../lib/firebase-auth";
 import dynamic from "next/dynamic";

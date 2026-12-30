@@ -27,13 +27,13 @@ export default function ProductsByCategoryPage() {
       setLoading(true);
       let prods = [];
       if (subsubcategoria && subcategoria && categoria) {
-        prods = await obtenerProductosPorSubsubcategoria(subsubcategoria, subcategoria, categoria);
+        prods = await obtenerProductosPorSubsubcategoria(subsubcategoria, subcategoria, categoria, null, {}, 100);
       } else if (subcategoria && categoria) {
-        prods = await obtenerProductosPorSubcategoria(subcategoria, categoria);
+        prods = await obtenerProductosPorSubcategoria(subcategoria, categoria, null, {}, 100);
       } else if (categoria) {
-        prods = await obtenerProductosPorCategoria(categoria);
+        prods = await obtenerProductosPorCategoria(categoria, null, {}, 100);
       } else {
-        prods = await obtenerProductos();
+        prods = await obtenerProductos({}, 100);
       }
       setProductos(prods);
       setLoading(false);

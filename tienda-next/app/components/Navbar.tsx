@@ -6,7 +6,7 @@ import { themeManager } from "./themeManager";
 import ThemeToggle from "./ThemeToggle";
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { obtenerProductos } from "../lib/productos-db";
+import { fetchProductos } from "../lib/productos-api";
 import { useUser } from "../context/UserContext";
 import { useTracking } from "../lib/useAnalytics";
 import { productMatches } from "../lib/search-utils";
@@ -182,7 +182,8 @@ export const Navbar = () => {
   useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
-    obtenerProductos().then((prods) => setAllProducts(prods));
+    // Limitar a 50 productos para el autocompletado usando API route (protegido con rate limiting)
+    fetchProductos({}, 50).then((prods) => setAllProducts(prods));
   }, []);
 
   // Escuchar categorías desde Firestore
