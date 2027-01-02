@@ -165,7 +165,7 @@ export default function ProductDetailPage({ params }) {
       showToast("Eliminado del carrito", "info");
     } else {
       addCarrito({ ...producto, cantidad });
-      showToast(`${producto.nombre} añadido al carrito`, "success");
+      // No mostramos toast aquí porque el MiniCartDrawer ya muestra la confirmación
 
       // Google Analytics event: add_to_cart
       if (typeof window !== "undefined" && (window as any).gtag) {

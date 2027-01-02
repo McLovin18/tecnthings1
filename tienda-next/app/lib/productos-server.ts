@@ -91,6 +91,24 @@ export async function getProductoPorSlugServer(slug: string): Promise<any | null
   return sanitize(normalizeProducto(doc));
 }
 
+/**
+ * Productos destacados con query indexada (where + limit).
+ * Antes la API traía N docs cualesquiera y filtraba en memoria,
+ * lo que podía devolver resultados vacíos/incompletos.
+ */
+export async function getProductosDestacadosServer(
+  incluirSinStock = false,
+  maxResults = 12
+): Promise<any[]> {
+  const snapshot = await db
+    .collection(COLLECTION)
+    .where("destacado", "==", true)
+    .limit(maxResults)
+    .get();
+  const productos = filtrarStock(snapshot.docs.map(normalizeProducto), incluirSinStock);
+  return sanitize(productos);
+}
+
 export async function getProductosPorCategoriaServer(
   categoria: string,
   excludeId: string | null = null,

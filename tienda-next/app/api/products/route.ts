@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   getProductosServer,
+  getProductosDestacadosServer,
   getProductosPorCategoriaServer,
   getProductosPorSubcategoriaServer,
   getProductosPorSubsubcategoriaServer,
@@ -65,9 +66,8 @@ export async function GET(request: Request) {
     let productos;
 
     if (destacado === "true") {
-      // Productos destacados
-      const allProducts = await getProductosServer(incluirSinStock, limit);
-      productos = allProducts.filter((p: any) => p.destacado === true);
+      // Productos destacados (query indexada, no filtro en memoria)
+      productos = await getProductosDestacadosServer(incluirSinStock, limit);
     } else if (subsubcategoria && subcategoria && categoria) {
       productos = await getProductosPorSubsubcategoriaServer(
         subsubcategoria,

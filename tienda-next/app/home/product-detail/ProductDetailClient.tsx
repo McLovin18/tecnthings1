@@ -126,7 +126,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
     }
 
     addCarrito({ ...product, cantidad });
-    showToast(`${product.nombre} añadido al carrito`, "success");
+    // No mostramos toast aquí porque el MiniCartDrawer ya muestra la confirmación
 
     // Google Analytics event: add_to_cart
     if (typeof window !== "undefined" && (window as any).gtag) {
@@ -478,7 +478,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
         )}
       </div>
 
-      <div className="max-w-7xl mx-auto w-full px-1 sm:px-3 pb-10">
+      <div className="w-full px-0 sm:px-3 pb-10">
         <RelatedProductsCarousel productos={relacionados} title="Productos relacionados" />
       </div>
     </div>

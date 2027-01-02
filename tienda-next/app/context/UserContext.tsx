@@ -30,6 +30,11 @@ interface UserContextType {
   carrito: any[];
   addCarrito: (p: any) => void;
   removeCarrito: (id: string) => void;
+  updateCartQuantity: (id: string, quantity: number) => void;
+  miniCartOpen: boolean;
+  setMiniCartOpen: (open: boolean) => void;
+  lastAddedProduct: any;
+  setLastAddedProduct: (product: any) => void;
 }
 
 // Contexto de usuario global tipado
@@ -45,6 +50,11 @@ const UserContext = createContext<UserContextType>({
   carrito: [],
   addCarrito: () => {},
   removeCarrito: () => {},
+  updateCartQuantity: () => {},
+  miniCartOpen: false,
+  setMiniCartOpen: () => {},
+  lastAddedProduct: null,
+  setLastAddedProduct: () => {},
 });
 
 export function UserProvider({ children }: { children: ReactNode }) {
@@ -52,6 +62,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [favoritos, setFavoritos] = useState([]);
   const [carrito, setCarrito] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [miniCartOpen, setMiniCartOpen] = useState(false);
+  const [lastAddedProduct, setLastAddedProduct] = useState<any>(null);
   // Controla si el carrito ya fue cargado desde localStorage (evita sobreescribir en la carga inicial)
   const cartLoadedRef = useRef(false);
   // Guarda el uid anterior para detectar transición de invitado → logueado
@@ -159,6 +171,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   // Métodos para carrito
   const addCarrito = (producto) => {
+    console.log("addCarrito called:", producto);
+    setLastAddedProduct(producto);
+    setMiniCartOpen(true);
+    console.log("miniCartOpen set to true");
     setCarrito((prev) => {
       // Si ya existe, reemplaza la cantidad
       if (prev.find((p) => p.id === producto.id)) {
@@ -171,6 +187,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
   };
   const removeCarrito = (id) => {
     setCarrito((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const updateCartQuantity = (id, quantity) => {
+    if (quantity <= 0) {
+      removeCarrito(id);
+      return;
+    }
+    setCarrito((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, cantidad: quantity } : p))
+    );
   };
 
   const isLogged = !!user;
@@ -199,6 +225,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
       carrito,
       addCarrito,
       removeCarrito,
+      updateCartQuantity,
+      miniCartOpen,
+      setMiniCartOpen,
+      lastAddedProduct,
+      setLastAddedProduct,
     }}>
       {children}
     </UserContext.Provider>
