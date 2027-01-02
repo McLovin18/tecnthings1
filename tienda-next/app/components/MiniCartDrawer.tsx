@@ -40,10 +40,23 @@ const CSS = `
 const money = (n: number) => `$${n.toFixed(2)}`;
 
 const precios = (item: CartItem) => {
-  const original = Number(item.precio || 0);
-  const desc = Number(item.descuento || 0);
-  const final = desc > 0 && desc < 100 ? original * (1 - desc / 100) : original;
-  return { original, final, desc: final < original ? desc : 0 };
+  const precioFinal = Number(item.precio || 0);
+  const porcentajeDescuento = Number(item.descuento || 0);
+
+  // El precio guardado es el precio FINAL con descuento
+  // El precio tachado es el precio original antes del descuento
+  const precioTachado = porcentajeDescuento > 0 && porcentajeDescuento < 100
+    ? Math.round(precioFinal / (1 - porcentajeDescuento / 100))
+    : precioFinal;
+
+  const ahorro = precioTachado - precioFinal;
+
+  return {
+    precioConDescuento: precioFinal,
+    precioTachado,
+    ahorro,
+    descuentoPorcentaje: porcentajeDescuento > 0 ? porcentajeDescuento : 0
+  };
 };
 
 export default function MiniCartDrawer({ isOpen, onClose, addedProduct }: MiniCartDrawerProps) {
@@ -68,10 +81,10 @@ export default function MiniCartDrawer({ isOpen, onClose, addedProduct }: MiniCa
     : items;
 
   const unidades = items.reduce((s, i) => s + (i.cantidad || 1), 0);
-  const subtotal = items.reduce((s, i) => s + precios(i).final * (i.cantidad || 1), 0);
+  const subtotal = items.reduce((s, i) => s + precios(i).precioConDescuento * (i.cantidad || 1), 0);
   const ahorro = items.reduce((s, i) => {
     const p = precios(i);
-    return s + (p.original - p.final) * (i.cantidad || 1);
+    return s + p.ahorro * (i.cantidad || 1);
   }, 0);
 
   // Entrada y salida animadas
@@ -233,7 +246,7 @@ export default function MiniCartDrawer({ isOpen, onClose, addedProduct }: MiniCa
           <>
             <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto overscroll-contain dark:divide-white/5">
               {ordenados.map((item) => {
-                const { original, final, desc } = precios(item);
+                const { precioConDescuento, precioTachado, descuentoPorcentaje } = precios(item);
                 const cantidad = item.cantidad || 1;
                 const nuevo = item.id === addedProduct?.id;
                 const sinMas = item.stock !== undefined && cantidad >= item.stock;
@@ -257,15 +270,15 @@ export default function MiniCartDrawer({ isOpen, onClose, addedProduct }: MiniCa
                       <div className="flex items-start justify-between gap-3 md:flex-col md:gap-1">
                         <p className="line-clamp-2 text-sm font-medium text-slate-900 dark:text-white">{item.nombre}</p>
                         <div className="text-right tabular-nums md:flex md:items-baseline md:gap-2 md:text-left">
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">{money(final * cantidad)}</p>
-                          {desc > 0 && (
-                            <p className="text-xs text-slate-400 line-through">{money(original * cantidad)}</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{money(precioConDescuento * cantidad)}</p>
+                          {descuentoPorcentaje > 0 && (
+                            <p className="text-xs text-slate-400 line-through">{money(precioTachado * cantidad)}</p>
                           )}
                         </div>
                       </div>
 
-                      {desc > 0 && (
-                        <p className="mt-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{desc}% de descuento</p>
+                      {descuentoPorcentaje > 0 && (
+                        <p className="mt-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">-{descuentoPorcentaje}% de descuento</p>
                       )}
 
                       {porEliminar === item.id ? (
